@@ -9,8 +9,9 @@ use web_sys::{
     AddEventListenerOptions, Element, HtmlCanvasElement, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent,
 };
 
-/// ระยะลากที่ให้เลี้ยวเต็มที่ (พิกเซล CSS)
-const REACH: f32 = 130.0;
+/// ระยะลากที่ให้เลี้ยวเต็มที่ (พิกเซล CSS) นิ้วโป้งไปได้สั้นกว่าเมาส์
+const MOUSE: f32 = 130.0;
+const THUMB: f32 = 84.0;
 
 #[derive(Default)]
 pub struct Input {
@@ -20,6 +21,7 @@ pub struct Input {
     /// นิ้วที่สองหรือปุ่มขวา: หมุนกล้องรอบยาน
     look: Option<(i32, Vec2)>,
     turned: Vec2,
+    reach: f32,
     /// ปุ่มเร่งพิเศษบนจอสัมผัส
     pub boost: bool,
     pub invert: bool,
@@ -40,7 +42,7 @@ impl Input {
 
     /// จุดเริ่มและจุดปัจจุบันของคันบังคับเสมือน
     pub fn stick(&self) -> Option<(Vec2, Vec2)> {
-        self.stick.map(|s| (s.1, s.1 + (s.2 - s.1).clamp_length_max(REACH)))
+        self.stick.map(|s| (s.1, s.1 + (s.2 - s.1).clamp_length_max(self.reach)))
     }
 
     /// มุมที่ลากกล้องไปตั้งแต่ครั้งก่อน (พิกเซล)
@@ -56,7 +58,7 @@ impl Input {
         let mut yaw = axis(&["KeyD", "ArrowRight"], &["KeyA", "ArrowLeft"]);
         let mut pitch = axis(&["ArrowUp"], &["ArrowDown"]);
         if let Some((_, from, to)) = self.stick {
-            let d = ((to - from) / REACH).as_dvec2();
+            let d = ((to - from) / self.reach).as_dvec2();
             let r = d.length();
             if r > 0.05 {
                 // นุ่มตรงกลาง เต็มแรงที่ขอบ
@@ -124,10 +126,12 @@ pub fn listen(canvas: &HtmlCanvasElement) {
         let _ = c.focus();
         engine::with(|g| {
             let show = g.show.is_some();
+            let finger = e.pointer_type() == "touch";
             let i = &mut g.input;
             if show || e.button() == 2 || i.stick.is_some() {
                 i.look = Some((e.pointer_id(), at(&e)));
             } else {
+                i.reach = if finger { THUMB } else { MOUSE };
                 i.stick = Some((e.pointer_id(), at(&e), at(&e)));
             }
         });
@@ -149,8 +153,13 @@ pub fn listen(canvas: &HtmlCanvasElement) {
         on(canvas, name, |e: PointerEvent| {
             engine::with(|g| {
                 let (i, id) = (&mut g.input, e.pointer_id());
+                // แตะแล้วยกโดยไม่ลาก: เลือกดาวตรงนั้นเป็นเป้า
+                let tap = i.stick.filter(|s| s.0 == id && s.1.distance(s.2) < 9.0).map(|s| s.1);
                 i.stick = i.stick.filter(|s| s.0 != id);
                 i.look = i.look.filter(|l| l.0 != id);
+                if let Some(p) = tap.filter(|_| e.type_() == "pointerup" && e.pointer_type() == "touch") {
+                    g.tap(p);
+                }
             });
         });
     }

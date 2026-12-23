@@ -15,6 +15,7 @@ use tg_sim::hazard::Alarm;
 use tg_sim::pace::Pace;
 use tg_sim::places::{Place, SOLAR, place};
 use tg_sim::progress::Progress;
+use tg_sim::screen;
 use tg_sim::skins::{SKINS, worn};
 use tg_sim::text;
 use tg_sim::world::{Event, SPOOL, World};
@@ -207,7 +208,12 @@ fn now_jd() -> f64 {
     js_sys::Date::now() / 86_400_000.0 + 2_440_587.5
 }
 
-pub fn start(canvas: HtmlCanvasElement, overlay: HtmlElement, out: impl Fn(Out) + 'static) -> Result<(), String> {
+pub fn start(
+    canvas: HtmlCanvasElement,
+    overlay: HtmlElement,
+    touch: bool,
+    out: impl Fn(Out) + 'static,
+) -> Result<(), String> {
     let gl = Renderer::new(&canvas, "")?;
     let options = store::options();
     let world = World::resume(now_jd(), store::progress());
@@ -243,6 +249,10 @@ pub fn start(canvas: HtmlCanvasElement, overlay: HtmlElement, out: impl Fn(Out) 
     };
     engine.pace.set(options.quality, options.every.into());
     engine.set_options(options);
+    if touch && options.quality == 0 {
+        // การ์ดจอมือถือเริ่มที่เบาไว้ก่อน แล้วค่อยเพิ่มเองเมื่อเห็นว่าไหว
+        engine.pace.scale = 0.75;
+    }
     ENGINE.with(|e| *e.borrow_mut() = Some(engine));
     input::listen(&canvas);
     on(&canvas, "webglcontextlost", |e: web_sys::Event| {
@@ -258,7 +268,13 @@ pub fn start(canvas: HtmlCanvasElement, overlay: HtmlElement, out: impl Fn(Out) 
         let target: web_sys::EventTarget =
             if name == "pagehide" { window().into() } else { window().document().expect("มี document").into() };
         on(&target, name, |_: web_sys::Event| {
-            with(|g| g.save());
+            with(|g| {
+                g.save();
+                // สลับไปแอปอื่นแล้วเสียงเครื่องยนต์ต้องเงียบ
+                if let Some(a) = &g.audio {
+                    if window().document().is_some_and(|d| d.hidden()) { a.sleep() } else { a.wake() }
+                }
+            });
         });
     }
     run(out);
@@ -378,6 +394,16 @@ impl Engine {
         if let Some(i) = self.world.sys.find(slug) {
             self.world.target = Some(i);
             self.told = 0.0;
+        }
+    }
+
+    /// แตะบนฉาก: เล็งดาวที่อยู่ใต้นิ้ว
+    pub fn tap(&mut self, p: Vec2) {
+        if self.flying()
+            && let Some(slug) = self.tags.hit(p)
+        {
+            self.aim(slug);
+            self.tell(Ok(()));
         }
     }
 
@@ -603,7 +629,7 @@ impl Engine {
         // เลนส์แคบกว่าตอนบิน ยานจึงไม่บิดเมื่อหมุนมาใกล้กล้อง
         let tan = tan * 0.55;
         // ส่วนของจอที่แผงบังอยู่ (style.css .bay)
-        let hidden = if size.x > 760.0 { vec2(400.0 / size.x, 0.0) } else { vec2(0.0, 0.54) };
+        let hidden = Vec2::from(screen::bay(size.x, size.y));
         let room = tan * (1.0 - hidden);
         let away = 25.5 / room.x.min(room.y * 1.5);
         let turn = DQuat::from_rotation_y(self.spin.x.into()) * DQuat::from_rotation_x((-self.spin.y).into());

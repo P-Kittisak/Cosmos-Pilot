@@ -18,6 +18,8 @@ pub fn Icon(name: &'static str) -> impl IntoView {
         "options" => "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
         "help" => "M9 9a3 3 0 1 1 4 2.8c-.8.4-1 1-1 2.2M12 17.5v.5M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18",
         "boost" => "M12 3l-6 9h4v9l8-12h-5l2-6z",
+        "menu" => "M4 7h16M4 12h16M4 17h16",
+        "full" => "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
         "lock" => "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z",
         "check" => "M5 12.5l4.5 4.5L19 7.5",
         "back" => "M15 5l-7 7 7 7",

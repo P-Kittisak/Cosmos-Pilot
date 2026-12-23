@@ -1,7 +1,7 @@
 //! หน้าปัดและปุ่มระหว่างบิน
 
 use super::icon::Icon;
-use super::{Card, Panel, act, lead, state, title_of, topics_of};
+use super::{Card, Panel, act, can_fill, fill_screen, lead, state, title_of, topics_of};
 use crate::engine::{self, Act, Hud, window};
 use leptos::prelude::*;
 use te_content::library;
@@ -23,7 +23,7 @@ pub fn Dash() -> impl IntoView {
     let s = state();
     let h = s.hud;
     view! {
-        <div class="hud" class:danger=move || h.with(|h| h.danger) class:away=move || s.panel.get() == Some(Panel::Hangar)>
+        <div class="hud" class:danger=move || h.with(|h| h.danger) class:away=move || s.panel.get() == Some(Panel::Hangar) on:contextmenu=move |e| e.prevent_default()>
             <TopBar />
             <Mission />
             <Notices />
@@ -42,7 +42,14 @@ fn TopBar() -> impl IntoView {
     let s = state();
     let h = s.hud;
     let count = Memo::new(move |_| s.progress.with(|p| p.topics().len()));
-    let open = move |p: Panel| move |_| s.panel.update(|x| *x = if *x == Some(p) { None } else { Some(p) });
+    // บนมือถือปุ่มที่ใช้น้อยพับอยู่ในเมนู
+    let menu = RwSignal::new(false);
+    let open = move |p: Panel| {
+        move |_| {
+            menu.set(false);
+            s.panel.update(|x| *x = if *x == Some(p) { None } else { Some(p) });
+        }
+    };
     view! {
         <header class="bar">
             <div class="where">
@@ -62,9 +69,18 @@ fn TopBar() -> impl IntoView {
                     <span>"บันทึก "{move || format!("{}/{}", count.get(), library().topics.len())}</span>
                     <kbd>"L"</kbd>
                 </button>
-                <button type="button" class="slim" class:gift=move || s.gift.get() on:click=open(Panel::Hangar) title="โรงเก็บยาน (G)" aria-label="โรงเก็บยาน"><Icon name="ship" /></button>
-                <button type="button" class="slim" on:click=open(Panel::Options) title="ตั้งค่า (O)" aria-label="ตั้งค่า"><Icon name="options" /></button>
-                <button type="button" class="slim" on:click=open(Panel::Help) title="วิธีเล่น (H)" aria-label="วิธีเล่น"><Icon name="help" /></button>
+                <button type="button" class="more" class:gift=move || s.gift.get() aria-label="เมนู" aria-expanded=move || menu.get().to_string() on:click=move |_| menu.update(|m| *m = !*m)>
+                    <Icon name="menu" />
+                </button>
+                {move || menu.get().then(|| view! { <button type="button" class="veil" tabindex="-1" aria-label="ปิดเมนู" on:click=move |_| menu.set(false)></button> })}
+                <div class="rest" class:open=move || menu.get()>
+                    <button type="button" class:gift=move || s.gift.get() on:click=open(Panel::Hangar) title="โรงเก็บยาน (G)" aria-label="โรงเก็บยาน"><Icon name="ship" /><span>"โรงเก็บยาน"</span></button>
+                    <button type="button" on:click=open(Panel::Options) title="ตั้งค่า (O)" aria-label="ตั้งค่า"><Icon name="options" /><span>"ตั้งค่า"</span></button>
+                    <button type="button" on:click=open(Panel::Help) title="วิธีเล่น (H)" aria-label="วิธีเล่น"><Icon name="help" /><span>"วิธีเล่น"</span></button>
+                    {(s.touch && can_fill()).then(|| view! {
+                        <button type="button" on:click=move |_| { menu.set(false); fill_screen() } aria-label="เต็มจอ"><Icon name="full" /><span>"เต็มจอ"</span></button>
+                    })}
+                </div>
             </nav>
         </header>
     }
@@ -74,7 +90,7 @@ fn TopBar() -> impl IntoView {
 fn fill(text: &str, touch: bool) -> String {
     let words: [(&str, &str, &str); 7] = [
         ("{turn}", "การลากเมาส์หรือปุ่มลูกศร", "การลากนิ้วบนจอ"),
-        ("{throttle}", "ล้อเมาส์หรือปุ่ม W", "แถบคันเร่งด้านล่าง"),
+        ("{throttle}", "ล้อเมาส์หรือปุ่ม W", "แถบคันเร่ง"),
         ("{stop}", "ปุ่ม X", "ปุ่ม หยุด"),
         ("{scan}", "Space", "ปุ่ม สแกน"),
         ("{go}", "F", "ปุ่ม ไปหาเป้า"),
@@ -255,24 +271,70 @@ fn Speed() -> impl IntoView {
         <div class="speed">
             <output class="fast">{move || h.with(|h| h.speed.clone())}</output>
             <p>{mode}</p>
-            <label class="throttle">
-                <span>"คันเร่ง"</span>
-                <input
-                    type="range"
-                    min="-25"
-                    max="100"
-                    step="1"
-                    prop:value=move || h.with(|h| h.throttle).to_string()
-                    on:input=move |e| {
-                        let v = event_target_value(&e).parse::<f64>().unwrap_or(0.0);
-                        engine::with(|g| g.set_throttle(v / 100.0));
-                    }
-                    on:change=move |e| {
-                        let _ = event_target::<web_sys::HtmlElement>(&e).blur();
-                    }
-                />
-                <output>{move || format!("{}%", h.with(|h| h.throttle))}</output>
-            </label>
+            {if state().touch {
+                view! { <Lever /> }.into_any()
+            } else {
+                view! {
+                    <label class="throttle">
+                        <span>"คันเร่ง"</span>
+                        <input
+                            type="range"
+                            min="-25"
+                            max="100"
+                            step="1"
+                            prop:value=move || h.with(|h| h.throttle).to_string()
+                            on:input=move |e| {
+                                let v = event_target_value(&e).parse::<f64>().unwrap_or(0.0);
+                                engine::with(|g| g.set_throttle(v / 100.0));
+                            }
+                            on:change=move |e| {
+                                let _ = event_target::<web_sys::HtmlElement>(&e).blur();
+                            }
+                        />
+                        <output>{move || format!("{}%", h.with(|h| h.throttle))}</output>
+                    </label>
+                }
+                    .into_any()
+            }}
+        </div>
+    }
+}
+
+/// คันเร่งสำหรับนิ้ว แตะหรือลากตรงไหนของแถบก็ได้ แนวนอนหรือแนวตั้งตามทรงที่ CSS กำหนด
+#[component]
+fn Lever() -> impl IntoView {
+    const EDGE: f64 = 16.0;
+    let h = state().hud;
+    let v = move || h.with(|h| h.throttle);
+    let set = move |e: &web_sys::PointerEvent| {
+        let r = event_target::<web_sys::Element>(e).get_bounding_client_rect();
+        let (x, y) = (f64::from(e.client_x()) - r.left(), r.bottom() - f64::from(e.client_y()));
+        let (at, long) = if r.width() > r.height() { (x, r.width()) } else { (y, r.height()) };
+        let k = ((at - EDGE) / (long - 2.0 * EDGE).max(1.0)).clamp(0.0, 1.0) * 1.25 - 0.25;
+        // ช่วงกว้างรอบศูนย์ให้หยุดได้โดยไม่ต้องเล็ง
+        let k = if k.abs() < 0.05 { 0.0 } else { k };
+        engine::with(|g| g.set_throttle(k));
+        h.update(|h| h.throttle = (k * 100.0).round() as i32);
+    };
+    view! {
+        <div
+            class="lever"
+            role="slider"
+            tabindex="0"
+            aria-label="คันเร่ง"
+            aria-valuemin="-25"
+            aria-valuemax="100"
+            aria-valuenow=move || v().to_string()
+            style:--v=move || format!("{:.3}", (f64::from(v()) + 25.0) / 125.0)
+            on:pointerdown=move |e| {
+                let _ = event_target::<web_sys::Element>(&e).set_pointer_capture(e.pointer_id());
+                set(&e);
+            }
+            on:pointermove=move |e| if e.buttons() != 0 { set(&e) }
+        >
+            <i></i>
+            <b></b>
+            <output>{move || format!("{}%", v())}</output>
         </div>
     }
 }

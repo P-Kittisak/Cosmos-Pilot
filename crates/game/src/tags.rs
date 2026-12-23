@@ -6,6 +6,7 @@ use crate::stage::Cam;
 use glam::{DVec3, Vec2, vec2};
 use tg_sim::bodies::{AU, Kind};
 use tg_sim::places::{Group, place};
+use tg_sim::screen;
 use tg_sim::text;
 use tg_sim::world::World;
 use wasm_bindgen::JsCast;
@@ -29,6 +30,8 @@ pub struct Tags {
     ring: HtmlElement,
     knob: HtmlElement,
     told: f64,
+    /// ป้ายที่แสดงอยู่ (มุมบนซ้าย, มุมล่างขวา, กลางดาว, ชื่อย่อ) สำหรับการแตะ
+    spots: Vec<(Vec2, Vec2, Vec2, &'static str)>,
 }
 
 fn element(tag: &str, class: &str, into: &HtmlElement) -> HtmlElement {
@@ -82,11 +85,19 @@ impl Tags {
             ring: element("div", "stick", &over),
             knob: element("div", "knob", &over),
             told: 0.0,
+            spots: Vec::new(),
         }
     }
 
     pub fn slug(&self, n: usize) -> &'static str {
         self.pool.get(n).map_or("", |t| t.slug)
+    }
+
+    /// ดาวที่นิ้วแตะโดน เผื่อระยะให้นิ้วใหญ่กว่าตัวหนังสือ
+    pub fn hit(&self, p: Vec2) -> Option<&'static str> {
+        let miss = |s: &(Vec2, Vec2, Vec2, &str)| (p - p.clamp(s.0, s.1)).length().min((p - s.2).length() - 8.0);
+        let near = self.spots.iter().min_by(|a, b| miss(a).total_cmp(&miss(b)))?;
+        (miss(near) < 18.0).then_some(near.3)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -127,13 +138,14 @@ impl Tags {
         let target = spots.first().filter(|s| s.rank == 0);
         put(&self.frame, target.map(|s| s.at));
         if let Some(s) = target {
-            let side = (s.r * 2.3).clamp(30.0, size.min_element() * 0.8);
+            let side = (s.r * 2.3).clamp(30.0, (size.min_element() * 0.8).max(30.0));
             let _ = self.frame.style().set_property("--side", &format!("{side:.0}px"));
         }
         self.point(w, cam, size, show && target.is_none());
 
         // เหนือหน้าปัด ซึ่งบนจอแคบสูงกว่า
-        let floor = size.y - if size.x <= 760.0 { 285.0 } else { 195.0 };
+        let (top, floor) = screen::band(size.x, size.y);
+        self.spots.clear();
         let mut used: Vec<(Vec2, Vec2)> = Vec::new();
         let mut n = 0;
         let refresh = now - self.told > 250.0;
@@ -155,8 +167,8 @@ impl Tags {
                 + 8.0;
             // ชื่อเป้าอยู่เหนือกรอบ ไม่ทับดาวและตัวยาน ชื่อดวงอื่นอยู่ใต้ดาว
             let at = if s.rank == 0 {
-                let up = (s.r * 1.15).clamp(15.0, size.min_element() * 0.4) + 46.0;
-                vec2(s.at.x, (s.at.y - up).clamp(66.0, floor))
+                let up = (s.r * 1.15).clamp(15.0, (size.min_element() * 0.4).max(15.0)) + 46.0;
+                vec2(s.at.x, (s.at.y - up).clamp(top, floor))
             } else {
                 vec2(s.at.x, (s.at.y + s.r + 6.0).min(floor))
             };
@@ -165,6 +177,7 @@ impl Tags {
                 continue;
             }
             used.push((a, b));
+            self.spots.push((a, b, s.at, slug));
             let t = &mut self.pool[n];
             n += 1;
             if t.slug != slug {

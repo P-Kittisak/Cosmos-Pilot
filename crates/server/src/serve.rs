@@ -42,6 +42,8 @@ pub fn mime(path: &Path) -> &'static str {
         Some("wasm") => "application/wasm",
         Some("webp") => "image/webp",
         Some("jpg") => "image/jpeg",
+        Some("png") => "image/png",
+        Some("webmanifest") => "application/manifest+json",
         Some("woff2") => "font/woff2",
         Some("xml") => "application/xml",
         Some("txt") => "text/plain; charset=utf-8",

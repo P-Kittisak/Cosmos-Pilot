@@ -74,6 +74,10 @@ impl Audio {
         let _ = self.ctx.resume();
     }
 
+    pub fn sleep(&self) {
+        let _ = self.ctx.suspend();
+    }
+
     /// ปรับเสียงเครื่องยนต์ `power` 0–1 `warp` 0–1
     pub fn update(&mut self, power: f32, warp: f32, alarm: bool, quiet: bool) {
         let t = self.ctx.current_time();

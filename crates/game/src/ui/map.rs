@@ -49,7 +49,7 @@ pub fn Map() -> impl IntoView {
                     type="search"
                     placeholder="ค้นหาชื่อดาวหรือเหตุการณ์"
                     aria-label="ค้นหาที่หมาย"
-                    autofocus
+                    autofocus=!s.touch
                     prop:value=move || find.get()
                     on:input=move |e| find.set(event_target_value(&e))
                 />

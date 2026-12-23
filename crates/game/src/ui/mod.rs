@@ -232,7 +232,7 @@ pub fn App() -> impl IntoView {
     let over = NodeRef::<Div>::new();
     Effect::new(move |_| {
         let (Some(c), Some(o)) = (canvas.get(), over.get()) else { return };
-        match engine::start(c, o.into(), move |x| s.hear(x)) {
+        match engine::start(c, o.into(), coarse, move |x| s.hear(x)) {
             Ok(()) => s.refresh(),
             Err(e) => s.broken.set(Some(e)),
         }
@@ -319,6 +319,20 @@ fn Title() -> impl IntoView {
                 <button type="button" class="link" on:click=move |_| s.panel.set(Some(Panel::Help))>"ดูว่าอะไรจริงอะไรสมมติ"</button>
             </p>
         </main>
+    }
+}
+
+/// เบราว์เซอร์เปิดเต็มจอได้หรือไม่ (iPhone ทำไม่ได้)
+pub fn can_fill() -> bool {
+    engine::window().document().is_some_and(|d| d.fullscreen_enabled())
+}
+
+pub fn fill_screen() {
+    let Some(d) = engine::window().document() else { return };
+    if d.fullscreen_element().is_some() {
+        d.exit_fullscreen();
+    } else if let Some(root) = d.document_element() {
+        let _ = root.request_fullscreen();
     }
 }
 
