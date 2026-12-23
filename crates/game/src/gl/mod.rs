@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use te_scenes::cloud::CloudKind;
 use te_scenes::frame::{FogKind, Frame, Mat, Rgb, RingKind, Sphere, Vertex};
+use te_scenes::ship::{self, Look};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{HtmlCanvasElement, ImageBitmap, WebGl2RenderingContext};
@@ -88,6 +89,22 @@ pub struct Sky {
     pub hole: Option<f32>,
 }
 
+/// ยานของผู้เล่นในหนึ่งเฟรม ทุกทิศอยู่ในแกนของยาน
+pub struct Craft<'a> {
+    pub look: &'a Look,
+    /// ทิศไปหาดวงอาทิตย์
+    pub light: Vec3,
+    pub ambient: f32,
+    /// แกนของยานเป็นแกนของโลก
+    pub turn: Mat3,
+    /// ดาวที่ใกล้ที่สุด ใช้เป็นเงาสะท้อน (ทิศ, ไซน์ของรัศมีเชิงมุม, สี)
+    pub planet: Option<(Vec3, f32, Rgb)>,
+    pub power: f32,
+}
+
+/// ด้านของแผนที่เงายาน (จุด)
+const SHADE: i32 = 1536;
+
 pub struct Renderer {
     gl: Gl,
     /// นำหน้า assets ว่างไว้ให้เบราว์เซอร์ใช้ <base> ของหน้า จึงวางเว็บใต้โฟลเดอร์ย่อยได้
@@ -106,6 +123,10 @@ pub struct Renderer {
     fog: Program,
     tunnel: Program,
     paste: Program,
+    hull: Program,
+    shade: Program,
+    hull_mesh: Mesh,
+    shade_map: (glow::Framebuffer, glow::Texture),
     half: Option<Half>,
     noise: glow::Texture,
     dots: Mesh,
@@ -181,6 +202,10 @@ impl Renderer {
                 fog: program(&gl, &[FOG_VS], &[NOISE, FOG_FS])?,
                 tunnel: program(&gl, &[FULL_VS], &[NOISE, TUNNEL_FS])?,
                 paste: program(&gl, &[FULL_VS], &[PASTE_FS])?,
+                hull: program(&gl, &[HULL_VS], &[NOISE, HULL_FS])?,
+                shade: program(&gl, &[SHADE_VS], &[SHADE_FS])?,
+                hull_mesh: hull_mesh(&gl)?,
+                shade_map: shade_map(&gl)?,
                 half: None,
                 noise: noise::texture(&gl)?,
                 dots: stream(&gl, &[4, 4, 1], true)?,
@@ -199,7 +224,7 @@ impl Renderer {
                 gl,
             };
             // ถามผลหลังสั่งครบทุกตัวแล้ว เบราว์เซอร์จึงคอมไพล์ขนานกันได้ และรอเฉพาะตัวที่ภาพแรกต้องใช้
-            for p in [&r.sky, &r.sphere[0], &r.air, &r.dot, &r.line, &r.tri, &r.stars] {
+            for p in [&r.sky, &r.sphere[0], &r.air, &r.dot, &r.line, &r.tri, &r.stars, &r.hull, &r.shade] {
                 p.check(&r.gl)?;
             }
             Ok(r)
@@ -338,6 +363,76 @@ impl Renderer {
             gl.blend_func(glow::ONE, glow::ONE);
             self.airs(f, v);
             self.draw_dots(f, v, size);
+            gl.depth_mask(true);
+            gl.bind_vertex_array(None);
+        }
+    }
+
+    /// วาดยานของผู้เล่นกับแสงไฟใน `glow` ทับทุกชั้น
+    pub fn craft(&mut self, c: &Craft, glow: &Frame, v: &View, size: (i32, i32), time: f32) {
+        let gl = self.gl.clone();
+        let sky = self.texture("milkyway").0;
+        let sun = sun_view(c.light);
+        // SAFETY: ดู `layer`
+        unsafe {
+            gl.disable(glow::BLEND);
+            gl.enable(glow::DEPTH_TEST);
+            gl.depth_func(glow::LEQUAL);
+            gl.depth_mask(true);
+            gl.bind_vertex_array(Some(self.hull_mesh.vao));
+
+            // ความลึกจากมุมของดวงอาทิตย์ ผูกภาพเปล่าไว้ก่อนเพื่อไม่ให้อ่านและเขียนภาพเดียวกัน
+            bind(&gl, 1, self.blank);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.shade_map.0));
+            gl.viewport(0, 0, SHADE, SHADE);
+            gl.clear(glow::DEPTH_BUFFER_BIT);
+            gl.enable(glow::POLYGON_OFFSET_FILL);
+            gl.polygon_offset(2.0, 3.0);
+            gl.use_program(Some(self.shade.id));
+            self.shade.mat4(&gl, "uVP", sun);
+            gl.draw_arrays(glow::TRIANGLES, 0, self.hull_mesh.count);
+            gl.disable(glow::POLYGON_OFFSET_FILL);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            gl.viewport(0, 0, size.0, size.1);
+            gl.clear(glow::DEPTH_BUFFER_BIT);
+
+            let (p, l) = (&self.hull, c.look);
+            gl.use_program(Some(p.id));
+            p.mat4(&gl, "uVP", v.vp);
+            p.mat4(&gl, "uSunVP", sun);
+            p.vec3(&gl, "uEye", v.eye);
+            p.vec3(&gl, "uL", c.light);
+            for (name, rgb) in [
+                ("uPaint", l.paint),
+                ("uDark", l.dark),
+                ("uAccent", l.accent),
+                ("uAlt", l.alt),
+                ("uGlow", l.light),
+                ("uEngine", l.engine),
+            ] {
+                p.vec3(&gl, name, rgb.into());
+            }
+            p.float(&gl, "uMetal", l.metal);
+            p.int(&gl, "uPattern", l.pattern as i32);
+            p.float(&gl, "uAmbient", c.ambient);
+            p.float(&gl, "uPower", c.power);
+            p.float(&gl, "uTime", time);
+            let (dir, wide, rgb) = c.planet.unwrap_or((Vec3::Y, 0.0, [0.0; 3]));
+            p.vec4(&gl, "uPlanet", [dir.x, dir.y, dir.z, wide]);
+            p.vec3(&gl, "uPlanetC", rgb.into());
+            p.mat3(&gl, "uEqu", te_scenes::starmap::to_equatorial() * c.turn);
+            bind(&gl, 1, self.shade_map.1);
+            p.int(&gl, "uShadow", 1);
+            bind(&gl, 0, sky);
+            p.int(&gl, "uSky", 0);
+            gl.draw_arrays(glow::TRIANGLES, 0, self.hull_mesh.count);
+            bind(&gl, 1, self.blank);
+
+            gl.active_texture(glow::TEXTURE0);
+            gl.enable(glow::BLEND);
+            gl.blend_func(glow::ONE, glow::ONE);
+            gl.depth_mask(false);
+            self.draw_dots(glow, v, size);
             gl.depth_mask(true);
             gl.bind_vertex_array(None);
         }
@@ -980,6 +1075,53 @@ unsafe fn upload(gl: &glow::Context, m: &Mesh, data: &[f32]) {
         gl.bind_vertex_array(Some(m.vao));
         gl.bind_buffer(glow::ARRAY_BUFFER, Some(m.buffer));
         gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes(data), glow::DYNAMIC_DRAW);
+    }
+}
+
+/// ฉายขนานจากทิศดวงอาทิตย์ให้คลุมยานทั้งลำ
+fn sun_view(light: Vec3) -> Mat4 {
+    let (mid, half, deep) = (Vec3::Z * -4.0, 27.0, 32.0);
+    let right = light.any_orthonormal_vector();
+    let rows = [right / half, light.cross(right) / half, -light / deep];
+    let [x, y, z] =
+        [Vec3::X, Vec3::Y, Vec3::Z].map(|a| glam::vec4(rows[0].dot(a), rows[1].dot(a), rows[2].dot(a), 0.0));
+    Mat4::from_cols(x, y, z, glam::vec4(-rows[0].dot(mid), -rows[1].dot(mid), -rows[2].dot(mid), 1.0))
+}
+
+unsafe fn hull_mesh(gl: &glow::Context) -> Result<Mesh, String> {
+    let hull = ship::hull();
+    // SAFETY: สร้าง buffer ใน context นี้ ข้อมูลเรียงตาม attribute ที่ประกาศ
+    unsafe {
+        let mut m = stream(gl, &[3, 3, 2], false)?;
+        gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes(&hull.data), glow::STATIC_DRAW);
+        gl.bind_vertex_array(None);
+        m.count = (hull.data.len() / 8) as i32;
+        Ok(m)
+    }
+}
+
+unsafe fn shade_map(gl: &glow::Context) -> Result<(glow::Framebuffer, glow::Texture), String> {
+    // SAFETY: สร้าง object ใน context นี้
+    unsafe {
+        let (frame, tex) = (gl.create_framebuffer()?, gl.create_texture()?);
+        gl.bind_texture(glow::TEXTURE_2D, Some(tex));
+        gl.tex_storage_2d(glow::TEXTURE_2D, 1, glow::DEPTH_COMPONENT24, SHADE, SHADE);
+        for (k, v) in [
+            (glow::TEXTURE_MIN_FILTER, glow::LINEAR),
+            (glow::TEXTURE_MAG_FILTER, glow::LINEAR),
+            (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
+            (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
+            (glow::TEXTURE_COMPARE_MODE, glow::COMPARE_REF_TO_TEXTURE),
+            (glow::TEXTURE_COMPARE_FUNC, glow::LEQUAL),
+        ] {
+            gl.tex_parameter_i32(glow::TEXTURE_2D, k, v as i32);
+        }
+        gl.bind_framebuffer(glow::FRAMEBUFFER, Some(frame));
+        gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::DEPTH_ATTACHMENT, glow::TEXTURE_2D, Some(tex), 0);
+        gl.draw_buffers(&[glow::NONE]);
+        gl.read_buffer(glow::NONE);
+        gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+        Ok((frame, tex))
     }
 }
 

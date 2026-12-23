@@ -3,7 +3,7 @@
 use glam::{Quat, Vec3, vec2, vec3};
 use te_scenes::frame::Frame;
 use te_scenes::site::{Now, Site};
-use te_scenes::{body, craft};
+use te_scenes::{body, craft, ship};
 
 fn check(name: &str, f: &Frame) {
     assert!(f.is_finite(), "{name} มีค่าเสีย");
@@ -113,10 +113,48 @@ fn sites_are_drawn_before_and_after_their_events() {
 
 #[test]
 fn craft_and_tails() {
-    check("ship", &craft::ship());
-    check("cockpit", &craft::cockpit(vec2(1.0, 0.6)));
     check("voyager", &craft::voyager(Quat::IDENTITY, Vec3::X * 1e6));
     check("webb", &craft::webb(Quat::IDENTITY, Vec3::X * 1e6));
     check("tail", &body::tail(0.6, Vec3::X, Vec3::Z, 3.0));
     assert!(body::tail(9.0, Vec3::X, Vec3::Z, 3.0).dots.is_empty(), "ไกลจากดวงอาทิตย์ไม่มีหาง");
+}
+
+const LOOK: ship::Look = ship::Look {
+    paint: [0.8; 3],
+    dark: [0.1; 3],
+    accent: [1.0, 0.5, 0.1],
+    alt: [0.5; 3],
+    light: [0.5, 0.8, 1.0],
+    engine: [0.3, 0.6, 1.0],
+    metal: 0.3,
+    pattern: ship::Pattern::Plain,
+};
+
+#[test]
+fn player_ship_is_whole() {
+    let h = ship::hull();
+    let rows = h.data.as_chunks::<8>().0;
+    assert_eq!(rows.len() * 8, h.data.len());
+    assert!(rows.len().is_multiple_of(3) && (6_000..90_000).contains(&rows.len()), "{} จุด", rows.len());
+    let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
+    for r in rows {
+        assert!(r.iter().all(|v| v.is_finite()));
+        let n = Vec3::from_slice(&r[3..6]).length();
+        assert!((n - 1.0).abs() < 1e-3, "แนวตั้งฉากยาว {n}");
+        lo = lo.min(Vec3::from_slice(r));
+        hi = hi.max(Vec3::from_slice(r));
+    }
+    // กล้องและเงาคิดจากขนาดนี้
+    assert!((hi.x + lo.x).abs() < 0.01, "ซ้ายขวาไม่เท่ากัน {lo} {hi}");
+    assert!(hi.x < 20.0 && lo.z > -28.0 && hi.z < 20.0 && hi.y < 8.0 && lo.y > -6.0, "{lo} {hi}");
+}
+
+#[test]
+fn exhaust_and_cockpit() {
+    for power in [0.0, 0.3, 1.0] {
+        let mut f = Frame::default();
+        ship::exhaust(&mut f, &LOOK, power, power == 1.0, 3.3);
+        check("exhaust", &f);
+    }
+    check("cockpit", &craft::cockpit(vec2(1.0, 0.6), &LOOK));
 }

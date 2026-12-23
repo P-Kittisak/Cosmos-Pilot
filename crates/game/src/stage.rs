@@ -1,11 +1,12 @@
 //! แปลงโลกของเกมเป็นภาพ: ดาวแต่ละดวงเป็นชั้นของตัวเองในหน่วยรัศมีของมัน เรียงจากไกลมาใกล้
 
-use crate::gl::{Renderer, Sky, View};
+use crate::gl::{Craft, Renderer, Sky, View};
 use glam::{DQuat, DVec3, Mat3, Quat, Vec2, Vec3, vec3};
 use te_scenes::cloud::Rng;
 use te_scenes::frame::{Frame, Rgb, WHITE, a, blackbody, mix, smooth};
+use te_scenes::ship::Look;
 use te_scenes::site::{Now, Site};
-use te_scenes::{body, craft};
+use te_scenes::{body, craft, ship};
 use tg_sim::bodies::{AU, Kind};
 use tg_sim::hazard;
 use tg_sim::places::{Group, SOLAR, place};
@@ -38,15 +39,15 @@ pub struct Paint {
     pub time: f32,
     pub dt: f32,
     pub quality: f32,
+    pub look: Look,
+    /// กำลังดูยานในโรงเก็บ
+    pub show: bool,
 }
 
 pub struct Stage {
     site: Option<Site>,
     at: &'static str,
-    ship: Frame,
-    /// จำนวนชิ้นของตัวยานก่อนเติมไอเครื่องยนต์
-    ship_len: (usize, usize),
-    cockpit: Option<(Vec2, Frame)>,
+    cockpit: Option<(Vec2, Look, Frame)>,
     motes: Vec<Vec3>,
 }
 
@@ -55,10 +56,9 @@ struct Layer(f64, Frame, View);
 
 impl Stage {
     pub fn new() -> Self {
-        let ship = craft::ship();
         let mut r = Rng::new(77);
         let motes = (0..DUST).map(|_| vec3(r.f(), r.f(), r.f()) * 2.0 - 1.0).collect();
-        Self { site: None, at: "", ship_len: (ship.tris.len(), ship.dots.len()), ship, cockpit: None, motes }
+        Self { site: None, at: "", cockpit: None, motes }
     }
 
     /// วาดหนึ่งภาพ คืน true เมื่อเพิ่งเข้าฉากใหม่
@@ -247,29 +247,41 @@ impl Stage {
     fn craft(&mut self, w: &World, cam: &Cam, p: &Paint, gl: &mut Renderer) {
         let back = w.ship.att.inverse();
         // นอกระบบดาวใช้แสงจากวัตถุที่มาเยี่ยม
-        let light = (back * -(w.offset(0) + cam.off)).normalize_or(DVec3::Y).as_vec3() * 1e4;
+        let mut light = (back * -(w.offset(0) + cam.off)).normalize_or(DVec3::Y).as_vec3();
         if !cam.chase {
-            if self.cockpit.as_ref().is_none_or(|c| c.0 != cam.tan) {
-                self.cockpit = Some((cam.tan, craft::cockpit(cam.tan)));
+            if self.cockpit.as_ref().is_none_or(|c| (c.0, c.1) != (cam.tan, p.look)) {
+                self.cockpit = Some((cam.tan, p.look, craft::cockpit(cam.tan, &p.look)));
             }
-            if let Some((_, f)) = &mut self.cockpit {
-                f.light = light;
+            if let Some((_, _, f)) = &mut self.cockpit {
+                f.light = light * 1e4;
                 gl.layer(f, &View::new(Vec3::ZERO, Quat::IDENTITY, cam.tan, 0.05, 6.0), p.size, p.time, p.quality);
             }
             return;
         }
-        if w.dead() {
+        if w.dead() && !p.show {
             return;
         }
-        self.ship.tris.truncate(self.ship_len.0);
-        self.ship.dots.truncate(self.ship_len.1);
+        let fast = w.ship.cruise || w.warp.is_some();
         let push = if w.warp.is_some() { 1.0 } else { w.ship.throttle.abs() as f32 };
-        craft::exhaust(&mut self.ship, push, w.ship.cruise || w.warp.is_some(), p.time);
-        self.ship.light = light;
-        self.ship.ambient = if w.at == SOLAR { 0.13 } else { 0.22 };
+        let mut ambient = if w.at == SOLAR { 0.08 } else { 0.13 };
+        let mut push = push;
+        if p.show {
+            // ในโรงเก็บยานใช้ไฟส่องจากหลังกล้อง จึงเห็นสีชัดแม้จอดอยู่ในเงามืด
+            light = (back * cam.rot * DVec3::new(-0.8, 0.52, 0.22)).normalize().as_vec3();
+            (ambient, push) = (0.13, 0.45);
+        }
+        let (near, _) = w.clearance();
+        let planet = (w.sys.bodies.len() > 1 && near > 0).then(|| {
+            let (b, o) = (&w.sys.bodies[near], w.offset(near));
+            let wide = (b.radius / o.length()).min(0.999) as f32;
+            ((back * -o.normalize_or(DVec3::Y)).as_vec3(), wide, tint(b.slug).map(|c| c * c * 0.8))
+        });
+        let mut f = Frame::default();
+        ship::exhaust(&mut f, &p.look, push, fast, p.time);
         let eye = (back * cam.off * 1000.0).as_vec3();
         let v = View::new(eye, (back * cam.rot).as_quat(), cam.tan, 1.0, 500.0);
-        gl.layer(&self.ship, &v, p.size, p.time, p.quality);
+        let turn = Mat3::from_quat(w.ship.att.as_quat());
+        gl.craft(&Craft { look: &p.look, light, ambient, turn, planet, power: push }, &f, &v, p.size, p.time);
     }
 }
 

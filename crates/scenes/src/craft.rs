@@ -1,13 +1,13 @@
-//! ยานของผู้เล่น ห้องนักบิน และยานจริงที่ไปเยี่ยมได้ สร้างจากรูปทรงง่ายๆ ด้วยโค้ด
+//! ห้องนักบินและยานจริงที่ไปเยี่ยมได้ สร้างจากรูปทรงง่ายๆ ด้วยโค้ด
 
 use crate::frame::*;
+use crate::ship::Look;
 use glam::{Quat, Vec2, Vec3, vec3};
 use std::f32::consts::{PI, TAU};
 
 const HULL: Rgba = [0.78, 0.8, 0.83, 1.0];
 const DARK: Rgba = [0.13, 0.14, 0.16, 1.0];
 const FOIL: Rgba = [0.86, 0.62, 0.25, 1.0];
-const RADIATOR: Rgba = [0.88, 0.9, 0.92, 1.0];
 
 /// ผิวหมุนรอบแกน z จากโพรไฟล์ (z, รัศมี)
 fn lathe(f: &mut Frame, rot: Quat, at: Vec3, profile: &[(f32, f32)], sides: usize, c: Rgba) {
@@ -29,117 +29,11 @@ fn beam(f: &mut Frame, p: Vec3, q: Vec3, w: f32, c: Rgba) {
     f.cuboid((p + q) * 0.5, vec3(w, w, d.length() * 0.5), rot, c);
 }
 
-/// ยานสำรวจ ยาวราว 46 เมตร หัวยานชี้ -z หน่วยเป็นเมตร
-pub fn ship() -> Frame {
-    let mut f = Frame::default();
-    let id = Quat::IDENTITY;
-    // ห้องนักบินหัวมน
-    let nose = [(-21.0, 0.0), (-20.8, 0.8), (-20.0, 1.6), (-18.6, 2.3), (-16.5, 2.7), (-11.5, 2.8), (-10.8, 2.3)];
-    lathe(&mut f, id, Vec3::ZERO, &nose, 28, HULL);
-    // กระจกหน้า
-    for i in 0..7 {
-        let w = (i as f32 - 3.0) * 0.27 + PI / 2.0;
-        let (a0, a1) = (w - 0.115, w + 0.115);
-        let p = |a: f32, z: f32, r: f32| vec3(a.cos() * r, a.sin() * r, z);
-        f.quad(
-            [p(a0, -19.7, 1.83), p(a1, -19.7, 1.83), p(a1, -18.0, 2.5), p(a0, -18.0, 2.5)],
-            [0.05, 0.12, 0.17, 1.0],
-            true,
-        );
-    }
-    lathe(
-        &mut f,
-        id,
-        Vec3::ZERO,
-        &[(-14.6, 2.79), (-14.5, 2.9), (-14.1, 2.9), (-14.0, 2.79)],
-        28,
-        [0.92, 0.55, 0.16, 1.0],
-    );
-    // โครงกลางแบบคานถัก
-    for k in 0..4 {
-        let a = k as f32 * PI / 2.0 + PI / 4.0;
-        let c = vec3(a.cos() * 1.25, a.sin() * 1.25, 0.0);
-        let d = vec3((a + PI / 2.0).cos() * 1.25, (a + PI / 2.0).sin() * 1.25, 0.0);
-        beam(&mut f, c + Vec3::Z * -11.0, c + Vec3::Z * 12.0, 0.11, [0.42, 0.44, 0.48, 1.0]);
-        for s in 0..10 {
-            let z = -11.0 + s as f32 * 2.3;
-            beam(&mut f, c + Vec3::Z * z, d + Vec3::Z * (z + 2.3), 0.06, [0.36, 0.38, 0.42, 1.0]);
-        }
-    }
-    // ถังเชื้อเพลิงหุ้มฟอยล์
-    for k in 0..4 {
-        let a = k as f32 * PI / 2.0;
-        for z in [-3.4, 3.2] {
-            let at = vec3(a.cos() * 2.75, a.sin() * 2.75, z);
-            let tank =
-                [(-2.6, 0.0), (-2.45, 0.7), (-1.9, 1.2), (-1.2, 1.4), (1.2, 1.4), (1.9, 1.2), (2.45, 0.7), (2.6, 0.0)];
-            lathe(&mut f, id, at, &tank, 16, if k % 2 == 0 { FOIL } else { HULL });
-        }
-    }
-    // แผงระบายความร้อนและแผงรับแสง
-    for s in [-1.0, 1.0] {
-        for k in 0..4 {
-            let z = 4.0 + k as f32 * 2.1;
-            let (x0, x1) = (s * 4.8, s * 15.5);
-            f.quad(
-                [vec3(x0, 0.0, z), vec3(x1, 0.0, z), vec3(x1, 0.0, z + 1.9), vec3(x0, 0.0, z + 1.9)],
-                RADIATOR,
-                true,
-            );
-        }
-        beam(&mut f, vec3(s * 1.2, 0.0, 8.0), vec3(s * 15.5, 0.0, 8.0), 0.12, [0.4, 0.42, 0.46, 1.0]);
-        for k in 0..5 {
-            let y0 = 3.2 + k as f32 * 2.0;
-            let q = |y: f32, z: f32| vec3(0.0, s * y, z);
-            f.quad([q(y0, -9.6), q(y0 + 1.85, -9.6), q(y0 + 1.85, -5.6), q(y0, -5.6)], [0.09, 0.13, 0.3, 1.0], true);
-        }
-        beam(&mut f, vec3(0.0, s * 2.0, -7.6), vec3(0.0, s * 13.2, -7.6), 0.09, [0.4, 0.42, 0.46, 1.0]);
-    }
-    // แผงกันรังสีและเครื่องยนต์
-    lathe(&mut f, id, Vec3::ZERO, &[(12.0, 1.5), (12.4, 3.4), (13.0, 3.5), (13.1, 1.2)], 28, DARK);
-    for k in 0..4 {
-        let a = k as f32 * PI / 2.0 + PI / 4.0;
-        let at = vec3(a.cos() * 1.9, a.sin() * 1.9, 13.0);
-        lathe(
-            &mut f,
-            id,
-            at,
-            &[(0.0, 0.55), (1.2, 0.5), (1.8, 0.75), (3.2, 1.2), (5.0, 1.55)],
-            20,
-            [0.3, 0.29, 0.3, 1.0],
-        );
-    }
-    // จานสื่อสาร
-    let q = Quat::from_rotation_x(-0.9);
-    lathe(&mut f, q, vec3(0.0, 4.6, -12.4), &[(0.0, 0.05), (0.12, 0.7), (0.45, 1.4), (0.8, 1.8)], 24, HULL);
-    beam(&mut f, vec3(0.0, 2.6, -12.8), vec3(0.0, 4.5, -12.5), 0.1, [0.4, 0.42, 0.46, 1.0]);
-    f
-}
-
-/// ไอเครื่องยนต์และไฟเดินอากาศ เปลี่ยนตามคันเร่ง
-pub fn exhaust(f: &mut Frame, power: f32, cruise: bool, t: f32) {
-    let c = if cruise { [0.62, 0.55, 1.0] } else { [0.45, 0.72, 1.0] };
-    if power > 0.01 {
-        let flick = 0.92 + 0.08 * (t * 47.0).sin();
-        for k in 0..4 {
-            let a4 = k as f32 * PI / 2.0 + PI / 4.0;
-            let at = vec3(a4.cos() * 1.9, a4.sin() * 1.9, 17.8);
-            let len = (3.0 + 16.0 * power) * flick;
-            f.cone_fade(at, at + Vec3::Z * len, 1.25, 0.25, a(c, 0.5 * power), a(c, 0.0));
-            f.cone_fade(at, at + Vec3::Z * len * 0.55, 0.7, 0.1, a(WHITE, 0.7 * power), a(c, 0.0));
-            f.glow(at, 4.6 * power + 1.0, c, 0.7 * power);
-        }
-    }
-    let blink = if (t * 0.8).fract() < 0.12 { 1.0 } else { 0.08 };
-    f.glow(vec3(-15.6, 0.0, 8.0), 1.3, RED, blink);
-    f.glow(vec3(15.6, 0.0, 8.0), 1.3, GREEN, blink);
-}
-
-/// โครงห้องนักบินรอบกล้องที่จุดกำเนิด มองไปทาง -z `tan` คือครึ่งมุมมองของจอ
-pub fn cockpit(tan: Vec2) -> Frame {
+/// โครงห้องนักบินรอบกล้องที่จุดกำเนิด มองไปทาง -z `tan` คือครึ่งมุมมองของจอ สีขอบและไฟตามสกินยาน
+pub fn cockpit(tan: Vec2, look: &Look) -> Frame {
     let mut f = Frame { ambient: 0.05, ..Frame::default() };
     let metal: Rgba = [0.17, 0.18, 0.2, 1.0];
-    let edge: Rgba = [0.27, 0.28, 0.31, 1.0];
+    let edge = a(mix([0.27, 0.28, 0.31], look.paint, 0.22), 1.0);
     let z = -1.0;
     let (w, h) = (tan.x, tan.y);
     let at = |x: f32, y: f32, d: f32| vec3(x * w * d, y * h * d, z * d);
@@ -181,6 +75,18 @@ pub fn cockpit(tan: Vec2) -> Frame {
             [at(x0, top(x0) - 0.035, 0.96), at(x1, top(x1) - 0.035, 0.96), at(x1, -1.3, 0.8), at(x0, -1.3, 0.8)],
             [0.075, 0.08, 0.092, 1.0],
             true,
+        );
+        // ไฟเส้นใต้ขอบแผง
+        let strip = a(mix([0.0; 3], look.light, 0.75), 1.0);
+        f.quad(
+            [
+                at(x0, top(x0) - 0.036, 0.955),
+                at(x1, top(x1) - 0.036, 0.955),
+                at(x1, top(x1) - 0.043, 0.955),
+                at(x0, top(x0) - 0.043, 0.955),
+            ],
+            strip,
+            false,
         );
     }
     f

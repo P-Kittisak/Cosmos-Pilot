@@ -15,6 +15,7 @@ use tg_sim::hazard::Alarm;
 use tg_sim::pace::Pace;
 use tg_sim::places::{Place, SOLAR, place};
 use tg_sim::progress::Progress;
+use tg_sim::skins::{SKINS, worn};
 use tg_sim::text;
 use tg_sim::world::{Event, SPOOL, World};
 use wasm_bindgen::{JsCast, prelude::Closure};
@@ -37,6 +38,7 @@ pub enum Act {
     Time,
     Help,
     Options,
+    Hangar,
     Close,
 }
 
@@ -110,11 +112,23 @@ pub struct Options {
     pub every: u8,
     /// แสดงอัตราภาพ
     pub fps: bool,
+    /// สกินยานที่เลือกไว้
+    pub skin: u8,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { volume: 0.6, invert: false, sense: 1.0, tags: true, quality: 0, chase: false, every: 1, fps: false }
+        Self {
+            volume: 0.6,
+            invert: false,
+            sense: 1.0,
+            tags: true,
+            quality: 0,
+            chase: false,
+            every: 1,
+            fps: false,
+            skin: 0,
+        }
     }
 }
 
@@ -131,10 +145,14 @@ pub struct Engine {
     pub title: bool,
     /// มีแผงบังจออยู่
     pub covered: bool,
+    /// สกินที่กำลังดูอยู่ในโรงเก็บยาน
+    pub show: Option<usize>,
     calm: bool,
     // กล้องนอกยาน
     follow: DQuat,
     orbit: Vec2,
+    /// มุมหมุนดูยานในโรงเก็บ
+    spin: Vec2,
     wide: f32,
     time: f32,
     last: f64,
@@ -152,6 +170,8 @@ pub struct Engine {
 
 /// จำนวนรอบจอที่ใช้วัดความถี่
 const WARM: usize = 24;
+/// มุมแรกที่เห็นยานในโรงเก็บ เฉียงจากด้านหน้า
+const SPIN: Vec2 = vec2(2.35, 0.34);
 
 thread_local! {
     static ENGINE: RefCell<Option<Engine>> = const { RefCell::new(None) };
@@ -203,8 +223,10 @@ pub fn start(canvas: HtmlCanvasElement, overlay: HtmlElement, out: impl Fn(Out) 
         options,
         title: true,
         covered: false,
+        show: None,
         calm,
         orbit: Vec2::ZERO,
+        spin: SPIN,
         wide: 1.0,
         time: 0.0,
         last: 0.0,
@@ -313,6 +335,14 @@ impl Engine {
         }
     }
 
+    /// เปิดหรือปิดโรงเก็บยาน `skin` คือแบบที่กำลังลองดู
+    pub fn showcase(&mut self, skin: Option<usize>) {
+        if self.show.is_none() {
+            self.spin = SPIN;
+        }
+        self.show = skin;
+    }
+
     pub fn save(&self) {
         store::keep_progress(&self.world.progress);
     }
@@ -364,7 +394,7 @@ impl Engine {
     }
 
     pub fn act(&mut self, a: Act) {
-        let panel = matches!(a, Act::Map | Act::Log | Act::Time | Act::Help | Act::Options | Act::Close);
+        let panel = matches!(a, Act::Map | Act::Log | Act::Time | Act::Help | Act::Options | Act::Hangar | Act::Close);
         if panel {
             self.out.push(Out::Panel(a));
             return;
@@ -487,12 +517,15 @@ impl Engine {
             time: self.time,
             dt: if paused { 0.0 } else { dt },
             quality: scale,
+            look: SKINS[self.show.unwrap_or_else(|| worn(self.options.skin.into(), &self.world.progress))].look,
+            show: self.show.is_some(),
         };
         if self.stage.paint(&self.world, &cam, &mut self.gl, &p) {
             self.pace.fresh();
         }
 
-        let show = !self.title && self.world.warp.is_none_or(|x| !x.in_tunnel()) && !self.world.dead();
+        let show =
+            !self.title && self.show.is_none() && self.world.warp.is_none_or(|x| !x.in_tunnel()) && !self.world.dead();
         self.tags.draw(&self.world, &cam, vec2(w, h), show, self.options.tags, self.input.stick(), now);
 
         for e in self.world.take_events() {
@@ -524,6 +557,9 @@ impl Engine {
         let y = (30f32.to_radians().tan()).max(0.4 / aspect).min(0.95) * self.wide;
         let tan = vec2(y * aspect, y);
         let look = self.input.take_look();
+        if self.show.is_some() {
+            return self.hangar(size, vec2(y * aspect, y), look, dt);
+        }
         let chase = self.options.chase || self.title;
         if !chase {
             let shake = if w.status.alarm != Alarm::None && !self.calm { 0.0025 } else { 0.0 };
@@ -546,9 +582,36 @@ impl Engine {
         let away = if aspect < 0.8 { 1.5 } else { 1.0 } * if self.title { 1.25 } else { 1.0 };
         let base = self.follow * turn;
         // กล้องอยู่สูงกว่ายานเล็กน้อยเพื่อไม่ให้ตัวยานบังเป้า
-        let side = if self.title && aspect > 1.0 { -26.0 } else { 7.0 };
+        let side = if self.title && aspect > 1.0 {
+            -26.0
+        } else if aspect < 0.8 {
+            2.0
+        } else {
+            7.0
+        };
         let off = base * glam::dvec3(side, 15.0, 66.0) * away / 1000.0;
         Cam { rot: base, off, tan, chase }
+    }
+
+    /// กล้องหมุนรอบยาน เลื่อนยานออกจากใต้แผงเลือกสกิน
+    fn hangar(&mut self, size: Vec2, tan: Vec2, look: Vec2, dt: f32) -> Cam {
+        if look == Vec2::ZERO && !self.calm {
+            self.spin.x += dt * 0.16;
+        }
+        self.spin -= look * vec2(0.008, -0.006);
+        self.spin.y = self.spin.y.clamp(-1.3, 1.3);
+        // เลนส์แคบกว่าตอนบิน ยานจึงไม่บิดเมื่อหมุนมาใกล้กล้อง
+        let tan = tan * 0.55;
+        // ส่วนของจอที่แผงบังอยู่ (style.css .bay)
+        let hidden = if size.x > 760.0 { vec2(400.0 / size.x, 0.0) } else { vec2(0.0, 0.54) };
+        let room = tan * (1.0 - hidden);
+        let away = 25.5 / room.x.min(room.y * 1.5);
+        let turn = DQuat::from_rotation_y(self.spin.x.into()) * DQuat::from_rotation_x((-self.spin.y).into());
+        let rot = self.world.ship.att * turn;
+        let shift = vec2(hidden.x, -hidden.y) * tan * away;
+        let mid = self.world.ship.att * DVec3::Z * -4.0;
+        let off = (rot * glam::dvec3(shift.x.into(), shift.y.into(), away.into()) + mid) / 1000.0;
+        Cam { rot, off, tan, chase: true }
     }
 
     fn hear(&mut self, paused: bool) {

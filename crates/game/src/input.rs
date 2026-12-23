@@ -106,6 +106,7 @@ fn act(code: &str) -> Option<Act> {
         "KeyT" => Act::Time,
         "KeyH" => Act::Help,
         "KeyO" => Act::Options,
+        "KeyG" => Act::Hangar,
         "KeyN" => Act::Mute,
         "KeyP" => Act::Fps,
         "KeyR" => Act::Next,
@@ -122,8 +123,9 @@ pub fn listen(canvas: &HtmlCanvasElement) {
         // ให้แป้นพิมพ์กลับมาบังคับยานหลังคลิกช่องหรือปุ่มอื่น
         let _ = c.focus();
         engine::with(|g| {
+            let show = g.show.is_some();
             let i = &mut g.input;
-            if e.button() == 2 || i.stick.is_some() {
+            if show || e.button() == 2 || i.stick.is_some() {
                 i.look = Some((e.pointer_id(), at(&e)));
             } else {
                 i.stick = Some((e.pointer_id(), at(&e), at(&e)));

@@ -41,6 +41,7 @@ pub fn options() -> Options {
         chase: get(5, 0.0, 1.0, 0.0) > 0.5,
         every: get(6, 1.0, 6.0, 1.0) as u8,
         fps: get(7, 0.0, 1.0, 0.0) > 0.5,
+        skin: get(8, 0.0, 255.0, 0.0) as u8,
     }
 }
 
@@ -49,7 +50,7 @@ pub fn keep_options(o: &Options) {
     write(
         OPTIONS,
         &format!(
-            "{:.2},{},{:.2},{},{},{},{},{}",
+            "{:.2},{},{:.2},{},{},{},{},{},{}",
             o.volume,
             b(o.invert),
             o.sense,
@@ -57,7 +58,8 @@ pub fn keep_options(o: &Options) {
             o.quality,
             b(o.chase),
             o.every,
-            b(o.fps)
+            b(o.fps),
+            o.skin
         ),
     );
 }

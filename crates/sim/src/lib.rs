@@ -10,5 +10,6 @@ pub mod pace;
 pub mod places;
 pub mod progress;
 pub mod ship;
+pub mod skins;
 pub mod text;
 pub mod world;

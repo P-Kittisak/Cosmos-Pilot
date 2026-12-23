@@ -545,3 +545,108 @@ void main(){
   o=vec4(col*uK,uK);
 }
 ";
+
+/// แผนที่เงาของยานจากทิศดวงอาทิตย์
+pub const SHADE_VS: &str = r"
+layout(location=0) in vec3 aPos; uniform mat4 uVP;
+void main(){ gl_Position=uVP*vec4(aPos,1.); }
+";
+pub const SHADE_FS: &str = "void main(){}";
+
+pub const HULL_VS: &str = r"
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec2 aK;
+uniform mat4 uVP; out vec3 vW,vN; out float vTone; flat out int vM;
+void main(){ vW=aPos; vN=aN; vTone=aK.x; vM=int(aK.y+.5); gl_Position=uVP*vec4(aPos,1.); }
+";
+
+/// ผิวยาน: สี ลาย แผ่นเกราะ แสงตรง เงาตัวเอง และเงาสะท้อนของดาวกับทางช้างเผือก
+/// ชนิดผิว uKind และลาย uPattern เรียงตาม `te_scenes::ship`
+pub const HULL_FS: &str = r"
+precision highp sampler2DShadow;
+in vec3 vW,vN; in float vTone; flat in int vM; out vec4 o;
+uniform sampler2DShadow uShadow; uniform mat4 uSunVP; uniform sampler2D uSky; uniform mat3 uEqu;
+uniform vec3 uEye,uL,uPaint,uDark,uAccent,uAlt,uGlow,uEngine,uPlanetC; uniform vec4 uPlanet;
+uniform float uAmbient,uTime,uPower,uMetal; uniform int uPattern;
+
+// คืน (ความใกล้ขอบแผ่น, เลขสุ่มของแผ่น)
+vec2 panel(vec3 p, vec3 n, float px, float wide){
+  vec3 a=abs(n); p.x=abs(p.x);
+  vec2 q=a.y>=max(a.x,a.z)?p.xz:(a.x>a.z?p.yz:p.xy);
+  vec2 g=min(fwidth(q),vec2(px)); q/=vec2(1.15,2.3); float row=floor(q.y); q.x+=hash(vec3(row,3.,1.));
+  vec2 c=floor(q), f=q-c; float h=hash(vec3(c,7.));
+  vec2 size=vec2(1.15,2.3);
+  if(h>.55){ float k=step(.5,f.y); f.y=fract(f.y*2.); size.y*=.5; h=fract(h*7.3+k*.37); }
+  else if(h>.35){ float k=step(.5,f.x); f.x=fract(f.x*2.); size.x*=.5; h=fract(h*5.1+k*.61); }
+  vec2 e=(1.-smoothstep(vec2(wide),wide+g,min(f,1.-f)*size))*min(vec2(1.),wide*2./g+.25);
+  return vec2(max(e.x,e.y)*smoothstep(.4,.08,px),h);
+}
+vec3 around(vec3 d, float rough){
+  vec3 q=uEqu*d; vec2 uv=vec2(.5-atan(q.y,q.x)/6.2831853,.5-asin(clamp(q.z,-1.,1.))/3.14159265);
+  vec3 c=textureLod(uSky,uv,2.5+rough*4.).rgb; c*=c*1.4;
+  c+=mix(vec3(.05,.06,.085),vec3(.34,.4,.52),smoothstep(-.5,1.,d.y))*uAmbient;
+  if(uPlanet.w>0.){
+    float b=dot(d,uPlanet.xyz), s=uPlanet.w, h=b*b-1.+s*s, soft=.02+rough*.25;
+    float t=b-sqrt(max(h,0.)); vec3 n=(d*t-uPlanet.xyz)/s;
+    if(b>0.) c=mix(c,uPlanetC*max(dot(n,uL),.0),smoothstep(-soft*s,soft*s,h));
+  }
+  return c;
+}
+void main(){
+  vec3 V=normalize(uEye-vW), N=normalize(vN), G=normalize(cross(dFdx(vW),dFdy(vW)));
+  if(dot(G,V)<0.) G=-G; if(dot(N,G)<0.) N=-N;
+  float px=length(fwidth(vW)), ndv=max(dot(N,V),.001);
+  if(vM==5){ o=vec4(sqrt(1.-exp(-uGlow*uGlow*2.6*vTone))+.12,1.); return; }
+  if(vM==6){
+    float k=(.05+2.6*uPower)*vTone; vec3 e=uEngine*uEngine;
+    o=vec4(sqrt(1.-exp(-(e*1.6+vec3(.55)*uPower*vTone*vTone)*k)),1.); return;
+  }
+  vec2 pan=panel(vW,vN,px,.022);
+  vec3 base=uPaint, glow=vec3(0); float metal=uMetal, rough=.36+.14*(pan.y-.5), tone=vTone*(.93+.14*pan.y);
+  if(vM==0){
+    vec3 p=vW;
+    if(uPattern==1){
+      float w=fbm(p*vec3(.35,.35,.16)+3.,4), s=noise(vec3(p.z*.62+w*3.4,1.,5.)), t=noise(vec3(p.z*1.9+w*5.,8.,2.));
+      base=mix(uPaint,uAlt,smoothstep(.42,.62,s)); base=mix(base,uAccent,smoothstep(.62,.8,s)*.55); base*=.86+.28*t;
+    } else if(uPattern==2){
+      float r=length(p.xz-vec2(0,-30.)), s=noise(vec3(r*1.1,2.,4.))*.65+noise(vec3(r*4.2,7.,1.))*.35;
+      base=mix(uPaint,uAlt,smoothstep(.45,.68,s)*.85); base=mix(base,uAccent,smoothstep(.34,.24,s)*.6);
+    } else if(uPattern==3){
+      float w=fbm(p*.22+9.,4), s=fbm(p*.3+w*2.6,5); base=mix(uPaint,uAlt,smoothstep(.4,.62,s)); base*=.75+.6*w;
+    } else if(uPattern==4){
+      vec2 seam=panel(vW,vN,px,.045); float w=.5+.5*sin(p.z*.42-uTime*1.7+pan.y*1.5);
+      glow=uAlt*uAlt*seam.x*(.12+1.5*w*w*w)*(.35+.65*step(.3,pan.y));
+    } else if(uPattern==5){
+      float band=fbm(p*vec3(.3,.3,.18)+4.,4), k=smoothstep(3.4,0.,abs(abs(p.x)-3.-p.z*.32+band*5.-2.5));
+      base=mix(uPaint,uPaint*2.2+uAccent*.12,k*band); glow=(uAccent*.05+uAlt*.10)*k*band*band;
+      vec3 c=floor(p*3.4); float h=hash(c); vec3 q=fract(p*3.4)-.5-.5*(vec3(hash(c+3.),hash(c+5.),hash(c+9.))-.5);
+      if(h>.72) glow+=mix(vec3(1.,.85,.7),vec3(.75,.85,1.),hash(c+2.))*smoothstep(.13+px,.0,length(q))*(h-.68)*(3.+k*2.)*(.75+.25*sin(uTime*2.+h*90.));
+    } else if(uPattern==6){
+      vec3 f=.55+.45*cos(6.2831853*(ndv*1.15+p.z*.022+p.x*.012+vec3(0,.33,.67))); base=mix(uPaint,f,.72);
+    } else if(uPattern==7){
+      float s=p.z+abs(p.x)*-.35+fbm(p*vec3(.9,.9,.35),4)*13.; float k=smoothstep(-2.,-15.,s);
+      base=mix(uPaint,uAlt,k); glow=uAccent*uAccent*smoothstep(.0,.5,k)*smoothstep(1.,.5,k)*.28*(.7+.3*sin(uTime*1.3+p.z));
+    }
+  } else if(vM==1){ base=uDark; metal=.5; rough=.5; }
+  else if(vM==2){ base=uAccent; rough=.34; }
+  else if(vM==3){ base=vec3(.62,.62,.65); metal=1.; rough=.34+.12*pan.y; }
+  else { base=vec3(.03,.045,.06); metal=0.; rough=.06; tone=1.; pan.x=0.; }
+  base*=base*tone; base*=1.-.55*pan.x*step(float(vM),3.5);
+  if(vM<3&&pan.y>.94) base*=.55;
+
+  vec3 S=(uSunVP*vec4(vW+N*.1,1.)).xyz*.5+.5; float sh=0.; for(int i=0;i<9;i++) sh+=texture(uShadow,vec3(S.xy+(vec2(i%3,i/3)-1.)/1100.,S.z)); sh/=9.;
+  float ndl=max(dot(N,uL),0.); vec3 H=normalize(uL+V); float nh=max(dot(N,H),0.), vh=max(dot(V,H),0.);
+  float a=rough*rough, a2=a*a, d=nh*nh*(a2-1.)+1., gk=(rough+1.)*(rough+1.)/8.;
+  vec3 f0=mix(vec3(vM==4?.08:.045),base,metal), F=f0+(1.-f0)*pow(1.-vh,5.);
+  float spec=min(a2/(3.14159*d*d)/(4.*(ndl*(1.-gk)+gk)*(ndv*(1.-gk)+gk)),30.);
+  vec3 sun=vec3(1.,.95,.88)*3.1*ndl*sh, c=(base*(1.-metal)*.9+F*spec)*sun;
+  vec3 amb=mix(vec3(.45,.5,.62),vec3(1.05,1.1,1.25),N.y*.5+.5)*uAmbient;
+  amb+=uPlanetC*uPlanet.w*uPlanet.w*(dot(N,uPlanet.xyz)*.5+.5)*max(.08,.5-.5*dot(uPlanet.xyz,uL))*.8;
+  c+=base*(1.-metal*.8)*amb;
+  vec3 Fr=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-ndv,5.);
+  c+=around(reflect(-V,N),rough)*Fr*(vM==4?1.6:1.15+.7*metal);
+  // แสงจากเครื่องยนต์ย้อมส่วนท้าย
+  c+=base*uEngine*uPower*smoothstep(11.,18.,vW.z)*(.6+.4*N.z)*.8;
+  if(vM==4) c+=uGlow*uGlow*.035*(1.-ndv);
+  o=vec4(sqrt(1.-exp(-(c+glow)*1.25)),1.);
+}
+";

@@ -1,6 +1,7 @@
 //! หน้าจอทั้งหมดของเกม รับค่าจากเครื่องยนต์ผ่าน `Out` และสั่งกลับด้วย `engine::with`
 
 mod article;
+mod hangar;
 mod hud;
 mod icon;
 mod log;
@@ -15,6 +16,7 @@ use te_content::{library, plain};
 use tg_sim::missions::MISSIONS;
 use tg_sim::places::{Place, place, unlocks};
 use tg_sim::progress::Progress;
+use tg_sim::skins::SKINS;
 use tg_sim::world::Event;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,6 +26,7 @@ pub enum Panel {
     Time,
     Help,
     Options,
+    Hangar,
 }
 
 /// การ์ดแจ้งเมื่อถึงที่หมายหรือสแกนเสร็จ
@@ -48,6 +51,8 @@ pub struct State {
     pub missions: RwSignal<bool>,
     pub options: RwSignal<Options>,
     pub touch: bool,
+    /// ได้สกินใหม่แต่ยังไม่ได้เปิดดู
+    pub gift: RwSignal<bool>,
     broken: RwSignal<Option<String>>,
     /// นับรุ่นของข้อความ ตัวจับเวลาเก่าจะได้ไม่ลบข้อความใหม่
     turn: RwSignal<u32>,
@@ -110,10 +115,11 @@ impl State {
             Event::StepDone => self.refresh(),
             Event::MissionDone(i) => {
                 self.refresh();
-                let next = MISSIONS
-                    .get(i + 1)
-                    .map_or("ครบทุกภารกิจแล้ว บินอิสระได้เลย".to_string(), |m| format!("ภารกิจต่อไป: {}", m.title));
-                self.tell(format!("สำเร็จ: {} · {next}", MISSIONS[i].title));
+                self.gift.set(true);
+                let end =
+                    if i + 1 == MISSIONS.len() { "ครบทุกภารกิจแล้ว · " } else { "" };
+                let (done, skin) = (MISSIONS[i].title, SKINS[i + 1].name);
+                self.tell(format!("สำเร็จ: {done} · {end}ได้สกินยาน “{skin}” เปลี่ยนได้ในโรงเก็บยาน"));
             }
             Event::Lost(why) => {
                 self.card.set(None);
@@ -157,6 +163,7 @@ impl State {
             Act::Time => Panel::Time,
             Act::Help => Panel::Help,
             Act::Options => Panel::Options,
+            Act::Hangar => Panel::Hangar,
             Act::Mute => {
                 self.options.update(|o| o.volume = if o.volume > 0.0 { 0.0 } else { 0.6 });
                 let on = self.options.get_untracked().volume > 0.0;
@@ -216,6 +223,7 @@ pub fn App() -> impl IntoView {
         missions: RwSignal::new(true),
         options: RwSignal::new(crate::store::options()),
         touch: coarse,
+        gift: RwSignal::new(false),
         broken: RwSignal::new(None),
         turn: RwSignal::new(0),
     };
@@ -261,6 +269,7 @@ pub fn App() -> impl IntoView {
                 Panel::Time => view! { <panels::Time /> }.into_any(),
                 Panel::Help => view! { <panels::Help /> }.into_any(),
                 Panel::Options => view! { <panels::Settings /> }.into_any(),
+                Panel::Hangar => view! { <hangar::Hangar /> }.into_any(),
             })
         }}
     }

@@ -23,7 +23,7 @@ pub fn Dash() -> impl IntoView {
     let s = state();
     let h = s.hud;
     view! {
-        <div class="hud" class:danger=move || h.with(|h| h.danger)>
+        <div class="hud" class:danger=move || h.with(|h| h.danger) class:away=move || s.panel.get() == Some(Panel::Hangar)>
             <TopBar />
             <Mission />
             <Notices />
@@ -62,6 +62,7 @@ fn TopBar() -> impl IntoView {
                     <span>"บันทึก "{move || format!("{}/{}", count.get(), library().topics.len())}</span>
                     <kbd>"L"</kbd>
                 </button>
+                <button type="button" class="slim" class:gift=move || s.gift.get() on:click=open(Panel::Hangar) title="โรงเก็บยาน (G)" aria-label="โรงเก็บยาน"><Icon name="ship" /></button>
                 <button type="button" class="slim" on:click=open(Panel::Options) title="ตั้งค่า (O)" aria-label="ตั้งค่า"><Icon name="options" /></button>
                 <button type="button" class="slim" on:click=open(Panel::Help) title="วิธีเล่น (H)" aria-label="วิธีเล่น"><Icon name="help" /></button>
             </nav>

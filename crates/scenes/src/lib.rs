@@ -9,6 +9,7 @@ mod galaxies;
 mod gravity;
 pub mod kepler;
 mod know;
+pub mod ship;
 pub mod site;
 mod sky;
 pub mod starmap;
