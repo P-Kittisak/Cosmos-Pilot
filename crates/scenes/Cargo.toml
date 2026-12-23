@@ -1,0 +1,9 @@
+[package]
+name = "te-scenes"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+te-content.workspace = true
+glam.workspace = true

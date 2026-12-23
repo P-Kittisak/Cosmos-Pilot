@@ -1,0 +1,69 @@
+# ทุกครั้งที่ push ขึ้น main: ตรวจโค้ด build แล้วขึ้นเว็บที่ GitHub Pages
+name: เผยแพร่เว็บ
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  TRUNK: https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz
+  TRUNK_SHA: 26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f
+  # ต้องเป็นรุ่นเดียวกับ wasm-bindgen ใน Cargo.lock
+  BINDGEN: https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz
+  BINDGEN_SHA: 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+        id: pages
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: rust-1.100.1-${{ hashFiles('Cargo.lock') }}
+      - name: ติดตั้ง Rust และเครื่องมือ
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal -c rustfmt -c clippy -t wasm32-unknown-unknown
+          rustup default 1.100.1
+          mkdir -p "$HOME/bin" && cd "$HOME/bin"
+          curl -sSfL "$TRUNK" -o trunk.tgz && echo "$TRUNK_SHA  trunk.tgz" | sha256sum -c && tar xzf trunk.tgz
+          curl -sSfL "$BINDGEN" -o bindgen.tgz && echo "$BINDGEN_SHA  bindgen.tgz" | sha256sum -c && tar xzf bindgen.tgz --strip-components=1
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: ตรวจโค้ดและทดสอบ
+        run: |
+          cargo fmt --all --check
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy -p tg-game --target wasm32-unknown-unknown -- -D warnings
+          cargo test
+      - name: สร้างเว็บ
+        env:
+          BASE: ${{ steps.pages.outputs.base_path }}/
+        run: |
+          (cd crates/game && trunk build --release --public-url "$BASE")
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: crates/game/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy

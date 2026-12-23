@@ -1,0 +1,12 @@
+[package]
+name = "tg-sim"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+te-scenes.workspace = true
+glam.workspace = true
+
+[dev-dependencies]
+te-content.workspace = true

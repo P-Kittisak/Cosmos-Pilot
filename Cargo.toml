@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/content", "crates/scenes", "crates/sim", "crates/server", "crates/game"]
+default-members = ["crates/content", "crates/scenes", "crates/sim", "crates/server"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+te-content = { path = "crates/content" }
+te-scenes = { path = "crates/scenes" }
+tg-sim = { path = "crates/sim" }
+glam = "0.34"
+
+[profile.dev]
+debug = "line-tables-only"
+opt-level = 1
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1

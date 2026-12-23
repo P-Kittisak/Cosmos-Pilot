@@ -1,0 +1,288 @@
+// key | ชื่อเรื่อง | ผู้เขียนหรือหน่วยงาน ปี | ลิงก์
+// ตรวจลิงก์ทั้งหมดด้วย scripts/check-sources.mjs
+
+// ── ข้อมูลตัวเลขของดาว ──
+f-sun | Sun Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html
+f-mercury | Mercury Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html
+f-venus | Venus Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html
+f-earth | Earth Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
+f-moon | Moon Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html
+f-mars | Mars Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html
+f-jupiter | Jupiter Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html
+f-saturn | Saturn Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html
+f-uranus | Uranus Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html
+f-neptune | Neptune Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html
+f-pluto | Pluto Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html
+f-jmoons | Jovian Satellite Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html
+f-smoons | Saturnian Satellite Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html
+f-umoons | Uranian Satellite Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html
+f-nmoons | Neptunian Satellite Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptuniansatfact.html
+f-asteroids | Asteroid Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/asteroidfact.html
+f-comets | Comet Fact Sheet | NASA NSSDC | https://nssdc.gsfc.nasa.gov/planetary/factsheet/cometfact.html
+jpl-moons | Planetary Satellite Discovery Circumstances | JPL Solar System Dynamics | https://ssd.jpl.nasa.gov/sats/discovery.html
+jpl-satphys | Planetary Satellite Physical Parameters | JPL Solar System Dynamics | https://ssd.jpl.nasa.gov/sats/phys_par/
+jpl-planets | Planetary Physical Parameters | JPL Solar System Dynamics | https://ssd.jpl.nasa.gov/planets/phys_par.html
+jpl-approx | Approximate Positions of the Planets | JPL Solar System Dynamics | https://ssd.jpl.nasa.gov/planets/approx_pos.html
+jpl-sbdb | Small-Body Database Lookup | JPL Solar System Dynamics | https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html
+jpl-kirkwood | Diagrams and Charts (Main-Belt Distribution) | JPL Solar System Dynamics | https://ssd.jpl.nasa.gov/diagrams/mb_hist.html
+exo-count | Exoplanet and Candidate Statistics | NASA Exoplanet Archive | https://exoplanetarchive.ipac.caltech.edu/docs/counts_detail.html
+
+// ── NASA Science ──
+n-solar | Solar System Exploration | NASA | https://science.nasa.gov/solar-system/
+n-sun | Sun: Facts | NASA | https://science.nasa.gov/sun/facts/
+n-mercury | Mercury: Facts | NASA | https://science.nasa.gov/mercury/facts/
+n-venus | Venus: Facts | NASA | https://science.nasa.gov/venus/venus-facts/
+n-earth | Facts About Earth | NASA | https://science.nasa.gov/earth/facts/
+n-moon | Moon Facts | NASA | https://science.nasa.gov/moon/facts/
+n-mars | Mars: Facts | NASA | https://science.nasa.gov/mars/facts/
+n-jupiter | Jupiter: Facts | NASA | https://science.nasa.gov/jupiter/jupiter-facts/
+n-saturn | Saturn: Facts | NASA | https://science.nasa.gov/saturn/facts/
+n-smoons | Saturn Moons | NASA | https://science.nasa.gov/saturn/moons/
+n-uranus | Uranus: Facts | NASA | https://science.nasa.gov/uranus/facts/
+n-umoons | Uranus Moons | NASA | https://science.nasa.gov/uranus/moons/
+n-neptune | Neptune: Facts | NASA | https://science.nasa.gov/neptune/neptune-facts/
+n-pluto | Pluto: Facts | NASA | https://science.nasa.gov/dwarf-planets/pluto/facts/
+n-ceres | Ceres: Facts | NASA | https://science.nasa.gov/dwarf-planets/ceres/facts/
+n-eris | Eris | NASA | https://science.nasa.gov/dwarf-planets/eris/
+n-haumea | Haumea | NASA | https://science.nasa.gov/dwarf-planets/haumea/
+n-makemake | Makemake | NASA | https://science.nasa.gov/dwarf-planets/makemake/
+n-phobos | Phobos | NASA | https://science.nasa.gov/mars/moons/phobos/
+n-deimos | Deimos | NASA | https://science.nasa.gov/mars/moons/deimos/
+n-io | Io | NASA | https://science.nasa.gov/jupiter/jupiter-moons/io/
+n-europa | Europa | NASA | https://science.nasa.gov/jupiter/jupiter-moons/europa/
+n-ganymede | Ganymede | NASA | https://science.nasa.gov/jupiter/jupiter-moons/ganymede/
+n-callisto | Callisto | NASA | https://science.nasa.gov/jupiter/jupiter-moons/callisto/
+n-mimas | Mimas | NASA | https://science.nasa.gov/saturn/moons/mimas/
+n-enceladus | Enceladus | NASA | https://science.nasa.gov/saturn/moons/enceladus/
+n-tethys | Tethys | NASA | https://science.nasa.gov/saturn/moons/tethys/
+n-dione | Dione | NASA | https://science.nasa.gov/saturn/moons/dione/
+n-rhea | Rhea | NASA | https://science.nasa.gov/saturn/moons/rhea/
+n-titan | Titan | NASA | https://science.nasa.gov/saturn/moons/titan/
+n-iapetus | Iapetus | NASA | https://science.nasa.gov/saturn/moons/iapetus/
+n-miranda | Miranda | NASA | https://science.nasa.gov/uranus/moons/miranda/
+n-ariel | Ariel | NASA | https://science.nasa.gov/uranus/moons/ariel/
+n-umbriel | Umbriel | NASA | https://science.nasa.gov/uranus/moons/umbriel/
+n-titania | Titania | NASA | https://science.nasa.gov/uranus/moons/titania/
+n-oberon | Oberon | NASA | https://science.nasa.gov/uranus/moons/oberon/
+n-triton | Triton | NASA | https://science.nasa.gov/neptune/moons/triton/
+n-charon | Charon | NASA | https://science.nasa.gov/dwarf-planets/pluto/moons/charon/
+n-asteroids | Asteroids | NASA | https://science.nasa.gov/solar-system/asteroids/
+n-vesta | 4 Vesta | NASA | https://science.nasa.gov/solar-system/asteroids/4-vesta/
+n-psyche | Psyche | NASA | https://science.nasa.gov/mission/psyche/
+n-bennu | Bennu | NASA | https://science.nasa.gov/solar-system/asteroids/101955-bennu/
+n-eros | 433 Eros | NASA | https://science.nasa.gov/solar-system/asteroids/433-eros/
+n-apophis | Apophis | NASA | https://science.nasa.gov/solar-system/asteroids/apophis/
+n-dart | DART: Double Asteroid Redirection Test | NASA | https://science.nasa.gov/mission/dart/
+n-arrokoth | Arrokoth (2014 MU69) | NASA | https://science.nasa.gov/solar-system/kuiper-belt/arrokoth-2014-mu69/
+n-comets | Comets | NASA | https://science.nasa.gov/solar-system/comets/
+n-halley | 1P/Halley | NASA | https://science.nasa.gov/solar-system/comets/1p-halley/
+n-67p | 67P/Churyumov-Gerasimenko | NASA | https://science.nasa.gov/solar-system/comets/67p-churyumov-gerasimenko/
+n-3i | Comet 3I/ATLAS | NASA | https://science.nasa.gov/solar-system/comets/3i-atlas/
+n-kuiper | Kuiper Belt: Facts | NASA | https://science.nasa.gov/solar-system/kuiper-belt/facts/
+n-oort | Oort Cloud: Facts | NASA | https://science.nasa.gov/solar-system/oort-cloud/facts/
+n-planetx | Hypothetical Planet X | NASA | https://science.nasa.gov/solar-system/planet-x/
+n-voyager | Voyager | NASA | https://science.nasa.gov/mission/voyager/
+n-eclipses | Eclipses | NASA | https://science.nasa.gov/eclipses/
+n-phases | Moon Phases | NASA | https://science.nasa.gov/moon/moon-phases/
+n-tides | Tides | NASA | https://science.nasa.gov/moon/tides/
+n-lock | Tidal Locking | NASA | https://science.nasa.gov/moon/tidal-locking/
+n-meteors | Meteors and Meteorites | NASA | https://science.nasa.gov/solar-system/meteors-meteorites/
+n-aurora | Auroras | NASA | https://science.nasa.gov/sun/auroras/
+n-lagrange | What is a Lagrange Point? | NASA | https://science.nasa.gov/resource/what-is-a-lagrange-point/
+n-kepler | Orbits and Kepler's Laws | NASA | https://science.nasa.gov/resource/orbits-and-keplers-laws/
+n-stars | Star Basics | NASA | https://science.nasa.gov/universe/stars/
+n-galaxies | Galaxy Basics | NASA | https://science.nasa.gov/universe/galaxies/
+n-gtypes | Galaxy Types | NASA | https://science.nasa.gov/universe/galaxies/types/
+n-blackholes | Black Hole Basics | NASA | https://science.nasa.gov/universe/black-holes/
+n-exoplanets | Exoplanets | NASA | https://science.nasa.gov/exoplanets/
+n-darkenergy | What is Dark Energy? | NASA | https://science.nasa.gov/dark-energy/
+n-darkmatter | Dark Matter | NASA | https://science.nasa.gov/dark-matter/
+n-overview | Cosmic History | NASA | https://science.nasa.gov/universe/overview/
+n-ems | Tour of the Electromagnetic Spectrum | NASA | https://science.nasa.gov/ems/
+n-webb | James Webb Space Telescope | NASA | https://science.nasa.gov/mission/webb/
+n-m31 | Messier 31 (The Andromeda Galaxy) | NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/
+n-m33 | Messier 33 (The Triangulum Galaxy) | NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-33/
+n-m51 | Messier 51 (The Whirlpool Galaxy) | NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-51/
+n-m82 | Messier 82 (The Cigar Galaxy) | NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-82/
+n-m87 | Messier 87 | NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-87/
+n-m101 | Messier 101 (The Pinwheel Galaxy) | NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-101/
+n-m104 | Messier 104 (The Sombrero Galaxy) | NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-104/
+
+// ── หน่วยงานอื่น ──
+n-dwarf | Dwarf Planets | NASA | https://science.nasa.gov/dwarf-planets/
+gsfc-eclipse | NASA Eclipse Web Site | Fred Espenak, NASA GSFC | https://eclipse.gsfc.nasa.gov/eclipse.html
+noaa-tides | Tides and Water Levels | NOAA | https://oceanservice.noaa.gov/education/tutorial_tides/
+swpc-aurora | Aurora | NOAA SWPC | https://www.swpc.noaa.gov/phenomena/aurora
+swpc-cycle | Solar Cycle Progression | NOAA SWPC | https://www.swpc.noaa.gov/products/solar-cycle-progression
+swpc-cme | Coronal Mass Ejections | NOAA SWPC | https://www.swpc.noaa.gov/phenomena/coronal-mass-ejections
+imo | Meteor Shower Calendar | American Meteor Society | https://www.amsmeteors.org/meteor-showers/meteor-shower-calendar/
+esa-gaia | Gaia Science Community | ESA | https://www.cosmos.esa.int/web/gaia
+esa-rosetta | Rosetta-Philae | NASA และ ESA | https://science.nasa.gov/mission/rosetta-philae/
+esa-euclid | Euclid | ESA | https://www.esa.int/Science_Exploration/Space_Science/Euclid
+esa-juice | Juice | ESA | https://www.esa.int/Science_Exploration/Space_Science/Juice
+esa-planck | Planck Science | ESA | https://www.cosmos.esa.int/web/planck
+esa-hoag | A Wheel within a Wheel (Hoag's Object) | ESA/Hubble | https://esahubble.org/images/opo0221a/
+esa-cartwheel | Webb Captures Stellar Gymnastics in the Cartwheel Galaxy | ESA/Webb | https://esawebb.org/news/weic2211/
+esa-antennae | Colliding galaxies make love, not war (Antennae) | ESA/Hubble | https://esahubble.org/images/heic0615a/
+esa-1300 | Barred Spiral Galaxy NGC 1300 | ESA/Hubble | https://esahubble.org/images/opo0501a/
+esa-5866 | ACS image of NGC 5866 | ESA/Hubble | https://esahubble.org/images/opo0624a/
+esa-momz14 | Webb pushes boundaries of observable Universe closer to Big Bang | ESA/Webb 2026 | https://esawebb.org/news/weic2603/
+eso-cena | Centaurus A | ESO | https://www.eso.org/public/images/eso0903a/
+eht | Event Horizon Telescope | EHT Collaboration | https://eventhorizontelescope.org/
+ligo | What are Gravitational Waves? | LIGO Caltech | https://www.ligo.caltech.edu/page/what-are-gw
+rubin | Rubin Observatory | NSF-DOE Vera C. Rubin Observatory | https://rubinobservatory.org/
+narit | สถาบันวิจัยดาราศาสตร์แห่งชาติ | NARIT ภาษาไทย | https://www.narit.or.th/
+
+// ── ตำราเปิด OpenStax Astronomy 2e ──
+os-kepler | 3.1 The Laws of Planetary Motion | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/3-1-the-laws-of-planetary-motion
+os-seasons | 4.2 The Seasons | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/4-2-the-seasons
+os-sky | 2.1 The Sky Above | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/2-1-the-sky-above
+os-ancient | 2.2 Ancient Astronomy | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/2-2-ancient-astronomy
+os-copernicus | 2.4 The Birth of Modern Astronomy | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/2-4-the-birth-of-modern-astronomy
+os-phases | 4.5 Phases and Motions of the Moon | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/4-5-phases-and-motions-of-the-moon
+os-tides | 4.6 Ocean Tides and the Moon | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/4-6-ocean-tides-and-the-moon
+os-eclipse | 4.7 Eclipses of the Sun and Moon | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/4-7-eclipses-of-the-sun-and-moon
+os-em | 5.2 The Electromagnetic Spectrum | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/5-2-the-electromagnetic-spectrum
+os-spectro | 5.3 Spectroscopy in Astronomy | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/5-3-spectroscopy-in-astronomy
+os-telescope | 6.1 Telescopes | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/6-1-telescopes
+os-fusion | 16.2 Mass, Energy, and the Theory of Relativity | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/16-2-mass-energy-and-the-theory-of-relativity
+os-hr | 18.4 The H–R Diagram | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/18-4-the-h-r-diagram
+os-parallax | 19.2 Surveying the Stars | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/19-2-surveying-the-stars
+os-cepheid | 19.3 Variable Stars: One Key to Cosmic Distances | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/19-3-variable-stars-one-key-to-cosmic-distances
+os-starform | 21.1 Star Formation | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/21-1-star-formation
+os-giant | 22.1 Evolution from the Main Sequence to Red Giants | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/22-1-evolution-from-the-main-sequence-to-red-giants
+os-pn | 22.4 Further Evolution of Stars | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/22-4-further-evolution-of-stars
+os-wd | 23.1 The Death of Low-Mass Stars | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/23-1-the-death-of-low-mass-stars
+os-sn | 23.2 Evolution of Massive Stars: An Explosive Finish | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/23-2-evolution-of-massive-stars-an-explosive-finish
+os-pulsar | 23.4 Pulsars and the Discovery of Neutron Stars | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/23-4-pulsars-and-the-discovery-of-neutron-stars
+os-binary | 23.5 The Evolution of Binary Star Systems | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/23-5-the-evolution-of-binary-star-systems
+os-spacetime | 24.2 Spacetime and Gravity | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/24-2-spacetime-and-gravity
+os-time | 24.4 Time in General Relativity | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/24-4-time-in-general-relativity
+os-bh | 24.5 Black Holes | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/24-5-black-holes
+os-mw | 25.1 The Architecture of the Galaxy | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/25-1-the-architecture-of-the-galaxy
+os-types | 26.2 Types of Galaxies | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/26-2-types-of-galaxies
+os-quasar | 27.1 Quasars | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/27-1-quasars
+os-merge | 28.2 Galaxy Mergers and Active Galactic Nuclei | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/28-2-galaxy-mergers-and-active-galactic-nuclei
+os-web | 28.3 The Distribution of Galaxies in Space | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/28-3-the-distribution-of-galaxies-in-space
+os-dm | 28.4 The Challenge of Dark Matter | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/28-4-the-challenge-of-dark-matter
+os-age | 29.1 The Age of the Universe | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/29-1-the-age-of-the-universe
+os-bigbang | 29.3 The Beginning of the Universe | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/29-3-the-beginning-of-the-universe
+os-cmb | 29.4 The Cosmic Microwave Background | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/29-4-the-cosmic-microwave-background
+os-inflation | 29.6 The Inflationary Universe | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/29-6-the-inflationary-universe
+os-life | 30.2 Astrobiology | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/30-2-astrobiology
+
+// ── งานวิจัย: ระบบสุริยะ ──
+genova19 | Geodetic Evidence That Mercury Has A Solid Inner Core | Genova et al. 2019 | https://doi.org/10.1029/2018GL081135
+herrick23 | Surface changes observed on a Venusian volcano during the Magellan mission | Herrick & Hensley 2023 | https://doi.org/10.1126/science.abm7735
+stahler21 | Seismic detection of the martian core | Stähler et al. 2021 | https://doi.org/10.1126/science.abi7730
+wahl17 | Comparing Jupiter interior structure models to Juno gravity measurements and the role of a dilute core | Wahl et al. 2017 | https://doi.org/10.1002/2017GL073160
+mankovich21 | A diffuse core in Saturn revealed by ring seismology | Mankovich & Fuller 2021 | https://doi.org/10.1038/s41550-021-01448-3
+iess19 | Measurement and implications of Saturn's gravity field and ring mass | Iess et al. 2019 | https://doi.org/10.1126/science.aat2965
+helled20 | Uranus and Neptune: Origin, Evolution and Internal Structure | Helled et al. 2020 | https://doi.org/10.1007/s11214-020-00660-3
+irwin24 | Modelling the seasonal cycle of Uranus's colour and magnitude, and comparison with Neptune | Irwin et al. 2024 | https://doi.org/10.1093/mnras/stad3761
+stern15 | The Pluto system: Initial results from its exploration by New Horizons | Stern et al. 2015 | https://doi.org/10.1126/science.aad1815
+desanctis20 | Fresh emplacement of hydrated sodium chloride on Ceres from ascending salty fluids | De Sanctis et al. 2020 | https://doi.org/10.1038/s41550-020-1138-8
+ortiz17 | The size, shape, density and ring of the dwarf planet Haumea from a stellar occultation | Ortiz et al. 2017 | https://doi.org/10.1038/nature24051
+sicardy11 | A Pluto-like radius and a high albedo for the dwarf planet Eris from an occultation | Sicardy et al. 2011 | https://doi.org/10.1038/nature10550
+grundy24 | Measurement of D/H and 13C/12C ratios in methane ice on Eris and Makemake | Grundy et al. 2024 | https://doi.org/10.1016/j.icarus.2023.115923
+postberg23 | Detection of phosphates originating from Enceladus's ocean | Postberg et al. 2023 | https://doi.org/10.1038/s41586-023-05987-9
+lainey24 | A recently formed ocean inside Saturn's moon Mimas | Lainey et al. 2024 | https://doi.org/10.1038/s41586-023-06975-9
+nimmo16 | Ocean worlds in the outer solar system | Nimmo & Pappalardo 2016 | https://doi.org/10.1002/2016JE005081
+kivelson00 | Galileo Magnetometer Measurements: A Stronger Case for a Subsurface Ocean at Europa | Kivelson et al. 2000 | https://doi.org/10.1126/science.289.5483.1340
+stofan07 | The lakes of Titan | Stofan et al. 2007 | https://doi.org/10.1038/nature05438
+agnor06 | Neptune's capture of its moon Triton in a binary–planet gravitational encounter | Agnor & Hamilton 2006 | https://doi.org/10.1038/nature04792
+lauretta24 | Asteroid (101955) Bennu in the laboratory: Properties of the sample collected by OSIRIS-REx | Lauretta et al. 2024 | https://doi.org/10.1111/maps.14227
+glavin25 | Abundant ammonia and nitrogen-rich soluble organic matter in samples from asteroid (101955) Bennu | Glavin et al. 2025 | https://doi.org/10.1038/s41550-024-02472-9
+yokoyama22 | Samples returned from the asteroid Ryugu are similar to Ivuna-type carbonaceous meteorites | Yokoyama et al. 2022 | https://doi.org/10.1126/science.abn7850
+thomas23 | Orbital period change of Dimorphos due to the DART kinetic impact | Thomas et al. 2023 | https://doi.org/10.1038/s41586-023-05805-2
+mckinnon20 | The solar nebula origin of (486958) Arrokoth, a primordial contact binary in the Kuiper Belt | McKinnon et al. 2020 | https://doi.org/10.1126/science.aay6620
+meech17 | A brief visit from a red and extremely elongated interstellar asteroid | Meech et al. 2017 | https://doi.org/10.1038/nature25020
+bergner23 | Acceleration of 1I/'Oumuamua from radiolytically produced H2 in H2O ice | Bergner & Seligman 2023 | https://doi.org/10.1038/s41586-022-05687-w
+guzik20 | Initial characterization of interstellar comet 2I/Borisov | Guzik et al. 2020 | https://doi.org/10.1038/s41550-019-0931-8
+seligman25 | Discovery and Preliminary Characterization of a Third Interstellar Object: 3I/ATLAS | Seligman et al. 2025 | https://arxiv.org/abs/2507.02757
+batygin16 | Evidence for a Distant Giant Planet in the Solar System | Batygin & Brown 2016 | https://doi.org/10.3847/0004-6256/151/2/22
+stone19 | Cosmic ray measurements from Voyager 2 as it crossed into interstellar space | Stone et al. 2019 | https://doi.org/10.1038/s41550-019-0928-3
+walsh11 | A low mass for Mars from Jupiter's early gas-driven migration | Walsh et al. 2011 | https://doi.org/10.1038/nature10201
+canup01 | Origin of the Moon in a giant impact near the end of the Earth's formation | Canup & Asphaug 2001 | https://doi.org/10.1038/35089010
+laskar04 | A long-term numerical solution for the insolation quantities of the Earth | Laskar et al. 2004 | https://doi.org/10.1051/0004-6361:20041335
+
+// ── งานวิจัย: ดาวฤกษ์และหลุมดำ ──
+b2fh | Synthesis of the Elements in Stars | Burbidge et al. 1957 | https://doi.org/10.1103/RevModPhys.29.547
+johnson19 | Populating the periodic table: Nucleosynthesis of the elements | Johnson 2019 | https://doi.org/10.1126/science.aau9540
+asplund09 | The Chemical Composition of the Sun | Asplund et al. 2009 | https://doi.org/10.1146/annurev.astro.46.060407.145222
+schroder08 | Distant future of the Sun and Earth revisited | Schröder & Smith 2008 | https://doi.org/10.1111/j.1365-2966.2008.13022.x
+borexino18 | Comprehensive measurement of pp-chain solar neutrinos | Borexino Collaboration 2018 | https://doi.org/10.1038/s41586-018-0624-y
+borexino20 | Experimental evidence of neutrinos produced in the CNO fusion cycle in the Sun | Borexino Collaboration 2020 | https://doi.org/10.1038/s41586-020-2934-0
+hewish68 | Observation of a Rapidly Pulsating Radio Source | Hewish et al. 1968 | https://doi.org/10.1038/217709a0
+chime20 | A bright millisecond-duration radio burst from a Galactic magnetar | CHIME/FRB Collaboration 2020 | https://doi.org/10.1038/s41586-020-2863-y
+hawking74 | Black hole explosions? | Hawking 1974 | https://doi.org/10.1038/248030a0
+morris88 | Wormholes in spacetime and their use for interstellar travel: A tool for teaching general relativity | Morris & Thorne 1988 | https://doi.org/10.1119/1.15620
+eht19 | First M87 Event Horizon Telescope Results. I. The Shadow of the Supermassive Black Hole | EHT Collaboration 2019 | https://doi.org/10.3847/2041-8213/ab0ec7
+eht22 | First Sagittarius A* Event Horizon Telescope Results. I | EHT Collaboration 2022 | https://doi.org/10.3847/2041-8213/ac6674
+gravity19 | A geometric distance measurement to the Galactic center black hole with 0.3% uncertainty | GRAVITY Collaboration 2019 | https://doi.org/10.1051/0004-6361/201935656
+gw150914 | Observation of Gravitational Waves from a Binary Black Hole Merger | LIGO & Virgo 2016 | https://doi.org/10.1103/PhysRevLett.116.061102
+gw170817 | GW170817: Observation of Gravitational Waves from a Binary Neutron Star Inspiral | LIGO & Virgo 2017 | https://doi.org/10.1103/PhysRevLett.119.161101
+mma17 | Multi-messenger Observations of a Binary Neutron Star Merger | Abbott et al. 2017 | https://doi.org/10.3847/2041-8213/aa91c9
+nanograv23 | The NANOGrav 15 yr Data Set: Evidence for a Gravitational-wave Background | Agazie et al. 2023 | https://doi.org/10.3847/2041-8213/acdac6
+mayor95 | A Jupiter-mass companion to a solar-type star | Mayor & Queloz 1995 | https://doi.org/10.1038/378355a0
+kopparapu13 | Habitable Zones Around Main-sequence Stars: New Estimates | Kopparapu et al. 2013 | https://doi.org/10.1088/0004-637X/765/2/131
+gillon17 | Seven temperate terrestrial planets around the nearby ultracool dwarf star TRAPPIST-1 | Gillon et al. 2017 | https://doi.org/10.1038/nature21360
+
+// ── งานวิจัย: กาแล็กซีและเอกภพ ──
+hubble29 | A relation between distance and radial velocity among extra-galactic nebulae | Hubble 1929 | https://doi.org/10.1073/pnas.15.3.168
+penzias65 | A Measurement of Excess Antenna Temperature at 4080 Mc/s | Penzias & Wilson 1965 | https://doi.org/10.1086/148307
+fixsen09 | The Temperature of the Cosmic Microwave Background | Fixsen 2009 | https://doi.org/10.1088/0004-637X/707/2/916
+planck18 | Planck 2018 results. VI. Cosmological parameters | Planck Collaboration 2020 | https://doi.org/10.1051/0004-6361/201833910
+guth81 | Inflationary universe: A possible solution to the horizon and flatness problems | Guth 1981 | https://doi.org/10.1103/PhysRevD.23.347
+riess98 | Observational Evidence from Supernovae for an Accelerating Universe and a Cosmological Constant | Riess et al. 1998 | https://doi.org/10.1086/300499
+perlmutter99 | Measurements of Omega and Lambda from 42 High-Redshift Supernovae | Perlmutter et al. 1999 | https://doi.org/10.1086/307221
+riess22 | A Comprehensive Measurement of the Local Value of the Hubble Constant | Riess et al. 2022 | https://doi.org/10.3847/2041-8213/ac5c5b
+cchp24 | Status Report on the Chicago-Carnegie Hubble Program (CCHP) | Freedman et al. 2024 | https://arxiv.org/abs/2408.06153
+desi25 | DESI DR2 Results II: Measurements of Baryon Acoustic Oscillations and Cosmological Constraints | DESI Collaboration 2025 | https://arxiv.org/abs/2503.14738
+rubin70 | Rotation of the Andromeda Nebula from a Spectroscopic Survey of Emission Regions | Rubin & Ford 1970 | https://doi.org/10.1086/150317
+clowe06 | A Direct Empirical Proof of the Existence of Dark Matter | Clowe et al. 2006 | https://doi.org/10.1086/508162
+caldwell03 | Phantom Energy: Dark Energy with w<-1 Causes a Cosmic Doomsday | Caldwell et al. 2003 | https://doi.org/10.1103/PhysRevLett.91.071301
+toomre72 | Galactic Bridges and Tails | Toomre & Toomre 1972 | https://doi.org/10.1086/151823
+sawala25 | No certainty of a Milky Way–Andromeda collision | Sawala et al. 2025 | https://doi.org/10.1038/s41550-025-02563-1
+tully14 | The Laniakea supercluster of galaxies | Tully et al. 2014 | https://doi.org/10.1038/nature13674
+dokkum18 | A galaxy lacking dark matter | van Dokkum et al. 2018 | https://doi.org/10.1038/nature25767
+naidu25 | A Cosmic Miracle: A Remarkably Luminous Galaxy at z=14.44 Confirmed with JWST | Naidu et al. 2025 | https://arxiv.org/abs/2505.11263
+schmidt63 | 3C 273: A Star-Like Object with Large Red-Shift | Schmidt 1963 | https://doi.org/10.1038/1971040a0
+matthee24 | Little Red Dots: An Abundant Population of Faint Active Galactic Nuclei at z ∼ 5 | Matthee et al. 2024 | https://doi.org/10.3847/1538-4357/ad2345
+pietrzynski19 | A distance to the Large Magellanic Cloud that is precise to one per cent | Pietrzyński et al. 2019 | https://doi.org/10.1038/s41586-019-0999-4
+bothun87 | Discovery of a huge low-surface-brightness galaxy | Bothun et al. 1987 | https://doi.org/10.1086/114443
+h0dn | The Local Distance Network: a community consensus report on the measurement of the Hubble constant at 1% precision | H0DN Collaboration 2025 | https://arxiv.org/abs/2510.23823
+h0-88 | Dissecting the Hubble tension: Insights from a diverse set of Sound Horizon-free H0 measurements | arXiv 2026 | https://arxiv.org/abs/2601.00650
+gomes05 | Origin of the cataclysmic Late Heavy Bombardment period of the terrestrial planets | Gomes et al. 2005 | https://doi.org/10.1038/nature03676
+n-gasgiant | Gas Giant Exoplanets | NASA | https://science.nasa.gov/exoplanets/gas-giant/
+fulton17 | The California-Kepler Survey. III. A Gap in the Radius Distribution of Small Planets | Fulton et al. 2017 | https://doi.org/10.3847/1538-3881/aa80eb
+einstein-ring | Gravitational Lensing | NASA Hubble | https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-gravitational-lenses/
+n-spaghetti | What Are Black Holes? | NASA | https://www.nasa.gov/universe/what-are-black-holes/
+montarges21 | A dusty veil shading Betelgeuse during its Great Dimming | Montargès et al. 2021 | https://doi.org/10.1038/s41586-021-03546-8
+sn1987a | Emission lines due to ionizing radiation from a compact object in the remnant of Supernova 1987A | Fransson et al. 2024 | https://doi.org/10.1126/science.adj5796
+icecube13 | Evidence for High-Energy Extraterrestrial Neutrinos at the IceCube Detector | IceCube Collaboration 2013 | https://doi.org/10.1126/science.1242856
+ashby03 | Relativity in the Global Positioning System | Ashby 2003 | https://doi.org/10.12942/lrr-2003-1
+artemis2 | NASA Welcomes Record-Setting Artemis II Moonfarers Back to Earth | NASA 2026 | https://www.nasa.gov/news-release/nasa-welcomes-record-setting-artemis-ii-moonfarers-back-to-earth/
+esa-ramses | Ramses: ESA's mission to asteroid Apophis | ESA | https://www.esa.int/Space_Safety/Planetary_Defence/Ramses_ESA_s_mission_to_asteroid_Apophis
+cneos-apophis | Center for Near Earth Object Studies | JPL CNEOS | https://cneos.jpl.nasa.gov/
+n-borisov | 2I/Borisov | NASA | https://science.nasa.gov/solar-system/comets/2i-borisov/
+n-oumuamua | 'Oumuamua | NASA | https://science.nasa.gov/solar-system/comets/oumuamua/
+n-halebopp | C/1995 O1 (Hale-Bopp) | NASA | https://science.nasa.gov/solar-system/comets/c-1995-o1-hale-bopp/
+shepard21 | Asteroid 16 Psyche: Shape, Features, and Global Map | Shepard et al. 2021 | https://doi.org/10.3847/PSJ/abfdba
+russell12 | Dawn at Vesta: Testing the Protoplanetary Paradigm | Russell et al. 2012 | https://doi.org/10.1126/science.1219381
+altwegg16 | Prebiotic chemicals—amino acid and phosphorus—in the coma of comet 67P/Churyumov-Gerasimenko | Altwegg et al. 2016 | https://doi.org/10.1126/sciadv.1600285
+licquia15 | Improved Estimates of the Milky Way's Stellar Mass and Star Formation Rate | Licquia & Newman 2015 | https://doi.org/10.1088/0004-637X/806/1/96
+mcconnachie12 | The Observed Properties of Dwarf Galaxies in and around the Local Group | McConnachie 2012 | https://doi.org/10.1088/0004-6256/144/1/4
+gw231123 | GW231123: a Binary Black Hole Merger with Total Mass 190-265 M⊙ | LIGO, Virgo & KAGRA 2025 | https://arxiv.org/abs/2507.08219
+gw250114 | GW250114: testing Hawking's area law and the Kerr nature of black holes | LIGO, Virgo & KAGRA 2025 | https://arxiv.org/abs/2509.08054
+peale76 | Orbital Resonances in the Solar System | Peale 1976 | https://doi.org/10.1146/annurev.aa.14.090176.001243
+n-hubble | Hubble Space Telescope | NASA | https://science.nasa.gov/mission/hubble/
+n-discovery | How We Find and Characterize Exoplanets | NASA | https://science.nasa.gov/exoplanets/how-we-find-and-characterize/
+n-hz | The Habitable Zone | NASA | https://science.nasa.gov/exoplanets/habitable-zone/
+eso-elt | ELT (Extremely Large Telescope) | ESO | https://elt.eso.org/
+os-origin | 1.6 A Tour of the Universe | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/1-6-a-tour-of-the-universe
+os-large | 1.7 The Universe on the Large Scale | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/1-7-the-universe-on-the-large-scale
+os-astrology | 2.3 Astrology and Astronomy | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/2-3-astrology-and-astronomy
+os-newton | 3.2 Newton's Great Synthesis | OpenStax Astronomy 2e | https://openstax.org/books/astronomy-2e/pages/3-2-newtons-great-synthesis
+n-pn | Planetary Nebulae | NASA Hubble | https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-nebulae/
+n-life | Star Types | NASA | https://science.nasa.gov/universe/stars/types/

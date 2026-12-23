@@ -1,0 +1,6 @@
+/.tools
+/target
+/bin
+/crates/game/dist
+.playwright-mcp/
+*.log
