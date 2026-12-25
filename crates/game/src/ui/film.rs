@@ -115,7 +115,7 @@ pub fn Film() -> impl IntoView {
                 }.into_any(),
                 Now::Loud => ().into_any(),
             }}
-            <button type="button" class="skip" node_ref=skip on:click=move |_| close()>"ข้าม"</button>
+            <button type="button" class="skip" node_ref=skip on:click=move |_| s.end_film()>"ข้าม"</button>
             <i style:width=move || format!("{:.2}%", part.get() * 100.0)></i>
         </div>
     }

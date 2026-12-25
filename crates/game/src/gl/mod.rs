@@ -140,6 +140,8 @@ pub struct Renderer {
     textures: HashMap<&'static str, Texture>,
     blank: glow::Texture,
     aniso: f32,
+    /// ถามได้ว่าคอมไพล์เสร็จหรือยังโดยไม่ต้องหยุดรอ
+    parallel: bool,
     data: Vec<f32>,
 }
 
@@ -171,6 +173,7 @@ impl Renderer {
             } else {
                 0.0
             };
+            let parallel = gl.supported_extensions().contains("KHR_parallel_shader_compile");
             let blank = gl.create_texture()?;
             gl.bind_texture(glow::TEXTURE_2D, Some(blank));
             gl.tex_image_2d(
@@ -219,16 +222,29 @@ impl Renderer {
                 textures: HashMap::new(),
                 blank,
                 aniso,
+                parallel,
                 data: Vec::new(),
                 base: base.to_string(),
                 gl,
             };
-            // ถามผลหลังสั่งครบทุกตัวแล้ว เบราว์เซอร์จึงคอมไพล์ขนานกันได้ และรอเฉพาะตัวที่ภาพแรกต้องใช้
-            for p in [&r.sky, &r.sphere[0], &r.air, &r.dot, &r.line, &r.tri, &r.stars, &r.hull, &r.shade] {
-                p.check(&r.gl)?;
-            }
             Ok(r)
         }
+    }
+
+    /// โปรแกรมที่ภาพแรกต้องใช้
+    fn first(&self) -> [&Program; 9] {
+        [&self.sky, &self.sphere[0], &self.air, &self.dot, &self.line, &self.tri, &self.stars, &self.hull, &self.shade]
+    }
+
+    /// คอมไพล์เสร็จแล้วหรือยัง ถามได้โดยหน้าเว็บไม่ค้าง เบราว์เซอร์ที่ตอบไม่ได้ถือว่าเสร็จ แล้วไปรอใน `verify`
+    pub fn compiled(&self) -> bool {
+        // SAFETY: ถามสถานะของโปรแกรมใน context เดียวกัน
+        !self.parallel || self.first().iter().all(|p| unsafe { self.gl.get_program_completion_status(p.id) })
+    }
+
+    /// ตรวจว่า shader ใช้ได้ทุกตัว
+    pub fn verify(&self) -> Result<(), String> {
+        self.first().iter().try_for_each(|p| p.check(&self.gl))
     }
 
     /// ทิ้งกลุ่มจุดของฉากก่อนหน้า

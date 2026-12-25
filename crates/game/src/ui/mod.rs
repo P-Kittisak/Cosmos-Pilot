@@ -75,6 +75,10 @@ impl State {
             }
             Out::Panel(a) => self.toggle(a),
             Out::Say(s) => self.tell(s),
+            Out::Broken(e) => {
+                self.film.set(false);
+                self.broken.set(Some(e));
+            }
             Out::World(e) => self.event(e),
         }
     }
@@ -156,7 +160,7 @@ impl State {
     fn toggle(self, a: Act) {
         if self.film.get_untracked() {
             if a == Act::Close {
-                self.film.set(false);
+                self.end_film();
             }
             return;
         }
@@ -188,6 +192,12 @@ impl State {
             _ => return,
         };
         self.panel.update(|p| *p = if *p == Some(want) { None } else { Some(want) });
+    }
+
+    /// ผู้เล่นปิดคลิปเอง นับว่าเห็นแล้วแม้คลิปยังโหลดไม่ทัน
+    fn end_film(self) {
+        crate::store::keep_film_seen();
+        self.film.set(false);
     }
 
     /// เปิดบทความในสมุดบันทึก

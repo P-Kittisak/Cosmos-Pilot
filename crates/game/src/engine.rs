@@ -50,6 +50,8 @@ pub enum Out {
     Panel(Act),
     World(Event),
     Say(String),
+    /// การ์ดจอวาดเกมนี้ไม่ได้
+    Broken(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -168,6 +170,8 @@ pub struct Engine {
     saved: f64,
     pinged: i32,
     lost: bool,
+    /// shader พร้อมวาดแล้ว
+    ready: bool,
     out: Vec<Out>,
 }
 
@@ -247,6 +251,7 @@ pub fn start(
         saved: 0.0,
         pinged: 0,
         lost: false,
+        ready: false,
         out: vec![],
         canvas: canvas.clone(),
     };
@@ -521,6 +526,17 @@ impl Engine {
     }
 
     fn tick(&mut self, now: f64) -> Vec<Out> {
+        if !self.ready && !self.lost {
+            // การ์ดจอคอมไพล์อยู่เบื้องหลัง หน้าแรกและคลิปแนะนำจึงใช้งานได้ทันที
+            if !self.gl.compiled() {
+                return std::mem::take(&mut self.out);
+            }
+            self.ready = true;
+            if let Err(e) = self.gl.verify() {
+                self.lost = true;
+                self.out.push(Out::Broken(e));
+            }
+        }
         if !self.due(now) {
             return std::mem::take(&mut self.out);
         }
