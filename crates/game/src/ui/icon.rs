@@ -22,6 +22,8 @@ pub fn Icon(name: &'static str) -> impl IntoView {
         "full" => "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
         "lock" => "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z",
         "check" => "M5 12.5l4.5 4.5L19 7.5",
+        "play" => "M7 4.5v15l12-7.5z",
+        "sound" => "M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11",
         "back" => "M15 5l-7 7 7 7",
         _ => "",
     };

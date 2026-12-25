@@ -110,6 +110,7 @@ pub fn Settings() -> impl IntoView {
                     <span>"แสดงภารกิจ"</span>
                 </label>
                 <div class="wipe">
+                    <button type="button" on:click=move |_| s.film.set(true)>"ดูคลิปแนะนำเกม"</button>
                     <button type="button" on:click=move |_| {
                         if sure.get() {
                             engine::with(|g| g.restart());

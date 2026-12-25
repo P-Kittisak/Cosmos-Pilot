@@ -1,6 +1,7 @@
 //! หน้าจอทั้งหมดของเกม รับค่าจากเครื่องยนต์ผ่าน `Out` และสั่งกลับด้วย `engine::with`
 
 mod article;
+mod film;
 mod hangar;
 mod hud;
 mod icon;
@@ -53,6 +54,8 @@ pub struct State {
     pub touch: bool,
     /// ได้สกินใหม่แต่ยังไม่ได้เปิดดู
     pub gift: RwSignal<bool>,
+    /// คลิปแนะนำเกมกำลังเปิดอยู่
+    pub film: RwSignal<bool>,
     broken: RwSignal<Option<String>>,
     /// นับรุ่นของข้อความ ตัวจับเวลาเก่าจะได้ไม่ลบข้อความใหม่
     turn: RwSignal<u32>,
@@ -151,6 +154,12 @@ impl State {
     }
 
     fn toggle(self, a: Act) {
+        if self.film.get_untracked() {
+            if a == Act::Close {
+                self.film.set(false);
+            }
+            return;
+        }
         if self.title.get_untracked() {
             if a == Act::Close {
                 self.panel.set(None);
@@ -224,6 +233,7 @@ pub fn App() -> impl IntoView {
         options: RwSignal::new(crate::store::options()),
         touch: coarse,
         gift: RwSignal::new(false),
+        film: RwSignal::new(film::first_time()),
         broken: RwSignal::new(None),
         turn: RwSignal::new(0),
     };
@@ -234,7 +244,10 @@ pub fn App() -> impl IntoView {
         let (Some(c), Some(o)) = (canvas.get(), over.get()) else { return };
         match engine::start(c, o.into(), coarse, move |x| s.hear(x)) {
             Ok(()) => s.refresh(),
-            Err(e) => s.broken.set(Some(e)),
+            Err(e) => {
+                s.film.set(false);
+                s.broken.set(Some(e));
+            }
         }
     });
     Effect::new(move |_| {
@@ -272,6 +285,7 @@ pub fn App() -> impl IntoView {
                 Panel::Hangar => view! { <hangar::Hangar /> }.into_any(),
             })
         }}
+        {move || s.film.get().then(|| view! { <film::Film /> })}
     }
 }
 
@@ -314,6 +328,10 @@ fn Title() -> impl IntoView {
                     <small>"ไม่มีภารกิจ ไปที่ไหนก็ได้"</small>
                 </button>
             </div>
+            <button type="button" class="replay" on:click=move |_| s.film.set(true)>
+                <icon::Icon name="play" />
+                "ดูคลิปแนะนำเกม"
+            </button>
             <p class="fine">
                 "โหมดเร่งและวาร์ปเป็นเรื่องสมมติ ในเกมจะบอกทุกจุดที่จำลองหรือแต่งขึ้น "
                 <button type="button" class="link" on:click=move |_| s.panel.set(Some(Panel::Help))>"ดูว่าอะไรจริงอะไรสมมติ"</button>

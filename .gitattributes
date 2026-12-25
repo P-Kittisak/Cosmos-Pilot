@@ -5,3 +5,4 @@
 *.cmd text eol=crlf
 *.bin binary
 *.jpeg binary
+*.mp4 binary

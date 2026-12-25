@@ -148,6 +148,8 @@ pub struct Engine {
     pub covered: bool,
     /// สกินที่กำลังดูอยู่ในโรงเก็บยาน
     pub show: Option<usize>,
+    /// คลิปแนะนำกำลังเล่นบังทั้งจอ ไม่ต้องวาดฉาก
+    cinema: bool,
     calm: bool,
     // กล้องนอกยาน
     follow: DQuat,
@@ -230,6 +232,7 @@ pub fn start(
         title: true,
         covered: false,
         show: None,
+        cinema: false,
         calm,
         orbit: Vec2::ZERO,
         spin: SPIN,
@@ -272,7 +275,7 @@ pub fn start(
                 g.save();
                 // สลับไปแอปอื่นแล้วเสียงเครื่องยนต์ต้องเงียบ
                 if let Some(a) = &g.audio {
-                    if window().document().is_some_and(|d| d.hidden()) { a.sleep() } else { a.wake() }
+                    if g.cinema || window().document().is_some_and(|d| d.hidden()) { a.sleep() } else { a.wake() }
                 }
             });
         });
@@ -357,6 +360,15 @@ impl Engine {
             self.spin = SPIN;
         }
         self.show = skin;
+    }
+
+    /// เริ่มหรือจบคลิปแนะนำ เสียงในเกมเงียบระหว่างนั้น
+    pub fn cinema(&mut self, on: bool) {
+        self.cinema = on;
+        self.input.release();
+        if let Some(a) = &self.audio {
+            if on { a.sleep() } else { a.wake() }
+        }
     }
 
     pub fn save(&self) {
@@ -510,6 +522,11 @@ impl Engine {
 
     fn tick(&mut self, now: f64) -> Vec<Out> {
         if !self.due(now) {
+            return std::mem::take(&mut self.out);
+        }
+        // วาดภาพแรกไว้หนึ่งภาพเพื่อเริ่มโหลดผิวดาว จากนั้นยกเครื่องให้คลิปจนจบ
+        if self.cinema && self.time > 0.0 {
+            self.last = now;
             return std::mem::take(&mut self.out);
         }
         let real = ((now - self.last) / 1000.0).max(0.0) as f32;

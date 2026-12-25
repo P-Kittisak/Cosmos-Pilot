@@ -5,6 +5,7 @@ use tg_sim::progress::Progress;
 
 const SAVE: &str = "tg-save";
 const OPTIONS: &str = "tg-options";
+const FILM: &str = "tg-film";
 
 fn read(key: &str) -> Option<String> {
     window().local_storage().ok().flatten()?.get_item(key).ok().flatten()
@@ -23,6 +24,15 @@ pub fn progress() -> Progress {
 
 pub fn keep_progress(p: &Progress) {
     write(SAVE, &p.save());
+}
+
+/// เคยเห็นคลิปแนะนำแล้ว
+pub fn film_seen() -> bool {
+    read(FILM).is_some()
+}
+
+pub fn keep_film_seen() {
+    write(FILM, "1");
 }
 
 pub fn options() -> Options {

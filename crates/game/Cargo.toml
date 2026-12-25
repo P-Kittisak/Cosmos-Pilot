@@ -22,7 +22,7 @@ features = [
     "AddEventListenerOptions", "AudioBuffer", "AudioBufferSourceNode", "AudioContext", "AudioContextState",
     "AudioDestinationNode", "AudioNode", "AudioParam", "BiquadFilterNode", "BiquadFilterType", "Blob", "CssStyleDeclaration",
     "Document", "DomRect", "DomTokenList", "Element", "Event", "EventTarget", "GainNode", "HtmlCanvasElement",
-    "HtmlElement", "HtmlInputElement", "ImageBitmap", "ImageBitmapOptions", "KeyboardEvent", "Location", "MediaQueryList", "Node",
+    "HtmlElement", "HtmlInputElement", "HtmlMediaElement", "HtmlVideoElement", "ImageBitmap", "ImageBitmapOptions", "KeyboardEvent", "Location", "MediaQueryList", "Navigator", "Node",
     "OscillatorNode", "OscillatorType", "Performance", "PointerEvent", "PremultiplyAlpha", "Response", "Storage", "Touch",
     "WebGl2RenderingContext", "WheelEvent", "Window",
 ]
