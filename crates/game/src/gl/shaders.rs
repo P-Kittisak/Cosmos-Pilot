@@ -205,6 +205,7 @@ centroid in vec3 vObj,vWorld,vN; out vec4 o;
 uniform int uThree,uCells; uniform int uGrain; uniform int uKind; uniform vec3 uEye,uLight,uC1,uC2,uPos,uScale; uniform mat3 uRot;
 uniform float uAmbient,uTime,uAlpha,uLon0,uSeed,uHasTex,uCut; uniform sampler2D uTex,uTex2;
 uniform vec4 uShade; uniform vec2 uRing,uUmbra; uniform vec3 uDusk; uniform float uHasRing; uniform vec4 uAir;
+uniform int uRich; uniform sampler2D uTex3; uniform vec2 uVeil;
 vec2 mapUv(vec3 p){ return vec2((atan(-p.z,p.x)-uLon0)/6.2831853, .5-asin(clamp(p.y,-1.,1.))/3.14159265); }
 vec3 pick(sampler2D s, vec2 uv){
   vec2 dx=dFdx(uv), dy=dFdy(uv);
@@ -226,10 +227,24 @@ float crater(vec3 p, float s){
 float relief(vec3 p){
   vec3 size=vec3(2.6,6.,13.), deep=vec3(.5,.28,.14); float v=fbm(p*9.+uSeed,4)*.55;
   for(int i=0;i<uThree;i++) v+=crater(p,size[i])*deep[i];
+  if(uRich>0) v+=(fbm(p*46.+uSeed,4)-.47)*.13;
+  if(uRich>1) v+=crater(p,31.)*.07;
   return v;
 }
 #endif
 #if SET==0
+// ความนูนจากความสว่างของแผนที่ เห็นชัดเมื่อแสงเฉียง (จำลอง ไม่ใช่ข้อมูลความสูงจริง)
+vec3 emboss(sampler2D s, vec3 p, vec2 uv, vec3 N, float deep){
+  vec2 texel=1./vec2(textureSize(s,0)); vec2 dx=dFdx(uv), dy=dFdy(uv); dx.x-=round(dx.x); dy.x-=round(dy.x);
+  vec2 e=max(texel*.8,vec2(max(abs(dx.x),abs(dy.x)),max(abs(dx.y),abs(dy.y)))*.7);
+  float c=max(length(p.xz),.05), lod=max(0.,log2(max(e.x/texel.x,e.y/texel.y)));
+  const vec3 k=vec3(.3,.5,.2);
+  float u=dot(textureLod(s,uv+vec2(e.x,0.),lod).rgb-textureLod(s,uv-vec2(e.x,0.),lod).rgb,k)/(12.566*e.x*c);
+  float v=dot(textureLod(s,uv-vec2(0.,e.y),lod).rgb-textureLod(s,uv+vec2(0.,e.y),lod).rgb,k)/(6.283*e.y);
+  vec3 east=normalize(vec3(p.z,0.,-p.x)+1e-5), north=normalize(vec3(0.,1.,0.)-p*p.y+1e-5);
+  vec2 g=vec2(u,v)*deep; g/=1.+length(g)*.8;
+  return normalize(N-uRot*(east*g.x+north*g.y));
+}
 // รายละเอียดเล็กกว่าพิกเซลของแผนที่ ปรากฏเมื่อซูมใกล้ (จำลอง ไม่ใช่ข้อมูลจริง)
 void grain(vec3 p, vec2 uv, inout vec3 col, inout vec3 N){
   if(uGrain==0) return;
@@ -270,6 +285,7 @@ void main(){
     float t=uTime*.05;
     float g=fbm(p*7.+vec3(0,t,0),5), big=fbm(p*2.4-vec3(t*.6),4), cells=noise(p*34.+vec3(0,t*7.,0));
     float v=.55+.75*(g-.35)+.5*(big-.42)+.16*(cells-.5);
+    if(uRich>0){ float f=1.-abs(2.*fbm(p*15.+vec3(t,g*2.,0.),5)-.94); v+=.20*(f-.72)+.13*(noise(p*92.+vec3(0.,t*11.,0.))-.5); }
     vec3 hot=mix(uC1,vec3(1.,.97,.86),.62), dark=uC1*uC1*vec3(.8,.55,.5);
     col=mix(dark,uC1,smoothstep(.25,.6,v)); col=mix(col,hot,smoothstep(.58,1.05,v));
     float band=smoothstep(.62,.2,abs(p.y))*smoothstep(.02,.1,abs(p.y));
@@ -288,15 +304,33 @@ void main(){
   if(uKind==6){ float r=pow(1.-ndv,2.4); o=vec4(uC1*(r*.95+.05)*uAlpha, 1.); return; }
   float ndl=dot(N,L); float lit=1.; float spec=0.; vec3 glow=vec3(0); float alpha=1.;
 #if SET==0
-  if(uKind==1){ col=mix(uC2, pick(uTex,mapUv(p))*uC1, uHasTex); if(uHasTex>.5){ grain(p,mapUv(p),col,N); ndl=dot(N,L); } }
+  if(uKind==1){
+    vec2 uv=mapUv(p);
+    // เมฆของดาวก๊าซไหลวนช้าๆ เมื่อเข้าใกล้
+    if(uRich>0&&uGrain==2){ float t=uTime*.012; vec3 q=vec3(p.x*7.,p.y*24.,p.z*7.); vec2 w=vec2(fbm(q+vec3(t,0.,3.),4),fbm(q+vec3(7.,t,1.),4))-.47; uv+=w*vec2(.0065,.0032)*(1.-smoothstep(.8,1.,abs(p.y))); }
+    col=mix(uC2, pick(uTex,uv)*uC1, uHasTex);
+    if(uHasTex>.5){ if(uRich>0&&uGrain==1) N=emboss(uTex,p,uv,N,.0075); else if(uRich>0&&uGrain==2) N=emboss(uTex,p,uv,N,.0016); grain(p,uv,col,N); ndl=dot(N,L); }
+  }
   else if(uKind==7){
     vec2 uv=mapUv(p); col=mix(vec3(.1,.22,.42), pick(uTex,uv)*1.12, uHasTex);
     float sea=smoothstep(.03,.16,col.b-col.r);
     spec=sea*pow(max(dot(reflect(-L,N),V),0.),42.)*.55;
-    if(uHasTex>.5&&sea<.5){ grain(p,uv,col,N); ndl=dot(N,L); }
+    if(uHasTex>.5&&sea<.5){ if(uRich>0) N=emboss(uTex,p,uv,N,.0032*(1.-sea)); grain(p,uv,col,N); ndl=dot(N,L); }
+    if(uRich>0&&uHasTex>.5){
+      // ทะเลสะท้อนฟ้าที่มุมเฉียง มีคลื่นรบกวนประกายแดด และเมฆทอดเงาลงพื้น
+      float wave=.7+.6*noise(p*420.)*noise(p*150.);
+      spec=sea*(pow(max(dot(reflect(-L,N),V),0.),90.)*.62+pow(max(dot(reflect(-L,N),V),0.),14.)*.12)*wave;
+      col+=sea*vec3(.10,.19,.30)*pow(1.-ndv,3.)*max(ndl,0.);
+      col*=mix(vec3(1.),vec3(.72,.86,1.02),sea*.35);
+      if(uVeil.y>.5){
+        vec3 l=transpose(uRot)*L; vec3 q=normalize(p+l*.011/max(ndl,.18)); float c=cos(uVeil.x), s=sin(uVeil.x); q=vec3(c*q.x-s*q.z,q.y,s*q.x+c*q.z);
+        float k=smoothstep(.12,.95,textureLod(uTex3,mapUv(q),1.).r); col*=1.-.62*k*smoothstep(0.,.25,ndl); spec*=1.-k;
+      }
+    }
     glow=pick(uTex2,uv)*smoothstep(.12,-.18,ndl)*1.5*uHasTex; glow*=smoothstep(.12,.4,glow.r+glow.g)*vec3(1.2,1.,.75);
   }
-  else if(uKind==8){ vec3 c=pick(uTex,mapUv(p)); if(uC2.x>.5){col=c;alpha=uHasTex;} else {col=vec3(1);alpha=smoothstep(.12,.95,c.r)*.92*uHasTex;} }
+  else if(uKind==8){ vec3 c=pick(uTex,mapUv(p)); if(uC2.x>.5){col=c;alpha=uHasTex;} else {col=vec3(1);alpha=smoothstep(.12,.95,c.r)*.92*uHasTex;
+    if(uRich>0&&uHasTex>.5){ N=emboss(uTex,p,mapUv(p),N,.0085); ndl=dot(N,L); float f=fbm(p*70.,4); alpha*=clamp(.62+.8*f+c.r*.35,0.,1.); col*=.93+.14*f; } } }
   else col=uC1;
 #elif SET==1
   {
@@ -310,6 +344,7 @@ void main(){
     col=mix(uC2,uC1,smoothstep(.3,.62,m+h0*.12));
     if(uKind==3){ float c=abs(fbm(p*4.5+uSeed,4)-.47); col=mix(uC2*.8,col,smoothstep(0.,.035,c)*.5+.5); }
     col*=.82+.36*fbm(p*22.,3);
+    if(uRich>0){ float b=noise(p*64.+uSeed); col*=mix(1.,.62+.62*b,.35); col*=.80+.40*smoothstep(-.3,.35,h0); }
   }
 #else
   if(uKind==4){
@@ -329,6 +364,10 @@ void main(){
     if(s>0.){ float r=length(po.xz+lo.xz*s); if(r>uRing.x&&r<uRing.y){ float u=(r-uRing.x)/(uRing.y-uRing.x); day*=1.-.72*smoothstep(.0,.1,u)*smoothstep(1.,.93,u)*(1.-.8*smoothstep(.035,.0,abs(u-.72))); } }
   }
   vec3 c=col*(day*1.18*mix(uDusk,vec3(1),sh)+uAmbient)+glow+spec*sh*vec3(1.,.95,.85);
+  if(uRich>0&&(uKind==7||(uKind==8&&uC2.x<.5))){
+    // แสงเช้าและเย็นผ่านอากาศหนา จึงเหลือสีส้มแดงตรงรอยต่อกลางวันกลางคืน
+    float low=dot(normalize(vN),L); c*=mix(vec3(1.),vec3(1.28,.74,.48),smoothstep(-.08,.02,low)*smoothstep(.26,.04,low)*.85);
+  }
   if(uAir.a>0.) c+=uAir.rgb*pow(1.-ndv,3.)*.5*smoothstep(-.25,.5,dot(normalize(vN),L))*sh;
   o=vec4(c*alpha,alpha);
 }
@@ -337,7 +376,7 @@ void main(){
 /// เปลือกบรรยากาศ: คิดจากระยะที่เส้นสายตาเฉียดผิวดาว
 pub const AIR_FS: &str = r"
 centroid in vec3 vObj,vWorld,vN; out vec4 o;
-uniform vec3 uEye,uLight,uPos,uScale; uniform mat3 uRot; uniform vec4 uAir; uniform vec4 uShade;
+uniform vec3 uEye,uLight,uPos,uScale; uniform mat3 uRot; uniform vec4 uAir; uniform vec4 uShade; uniform int uRich;
 void main(){
   mat3 inv=transpose(uRot);
   vec3 e=(inv*(uEye-uPos))/uScale, d=normalize((inv*(vWorld-uEye))/uScale);
@@ -345,8 +384,11 @@ void main(){
   // เหลื่อมเข้าใต้ขอบดาวเล็กน้อย ไม่ให้เห็นรอยต่อเป็นจุด
   float g=exp(-max(r-1.,0.)/(uAir.a*.5))*.5*smoothstep(.975,1.,r);
   vec3 L=normalize(inv*(uLight-uPos));
-  g*=smoothstep(-.35,.55,dot(normalize(near),L));
-  o=vec4(uAir.rgb*g,1.);
+  float day=dot(normalize(near),L);
+  g*=smoothstep(-.35,.55,day);
+  vec3 tint=uAir.rgb;
+  if(uRich>0&&uAir.b>uAir.r) tint=mix(tint,vec3(1.,.46,.2),smoothstep(.22,-.2,day)*.75)*(1.+.25*smoothstep(.2,.9,day));
+  o=vec4(tint*g,1.);
 }
 ";
 
@@ -402,12 +444,13 @@ void main(){ vW=aPos; vN=aN; vC=aC; gl_Position=uVP*vec4(aPos,1.); }
 ";
 
 pub const TRI_FS: &str = r"
-in vec3 vW,vN; in vec4 vC; out vec4 o; uniform vec3 uLight,uEye; uniform float uAmbient;
+in vec3 vW,vN; in vec4 vC; out vec4 o; uniform vec3 uLight,uEye; uniform float uAmbient; uniform int uRich;
 void main(){
-  float k=1.;
+  float k=1.; vec3 add=vec3(0);
   if(dot(vN,vN)>.01){ vec3 N=normalize(vN), V=normalize(uEye-vW); if(dot(N,V)<0.) N=-N; vec3 L=normalize(uLight-vW);
-    k=max(dot(N,L),0.)*.75+uAmbient+.12+pow(max(dot(reflect(-L,N),V),0.),24.)*.35; }
-  o=vec4(vC.rgb*k*vC.a,vC.a);
+    k=max(dot(N,L),0.)*.75+uAmbient+.12+pow(max(dot(reflect(-L,N),V),0.),24.)*.35;
+    if(uRich>0){ vec3 R=reflect(-V,N); float f=pow(1.-max(dot(N,V),0.),4.); add=vec3(.55,.66,.85)*(f*.16+.035*smoothstep(-.2,.9,R.y))*(.35+uAmbient*4.)+vec3(1.,.95,.86)*pow(max(dot(R,L),0.),120.)*.9; } }
+  o=vec4((vC.rgb*k+add*(.3+.7*vC.rgb))*vC.a,vC.a);
 }
 ";
 
@@ -418,7 +461,7 @@ void main(){ vP=vec2((gl_VertexID&1)*2-1,(gl_VertexID>>1)*2-1)*uOuter; vW=uPos+u
 
 pub const RING_FS: &str = r"
 in vec2 vP; in vec3 vW; out vec4 o;
-uniform int uKind; uniform float uInner,uOuter,uAlpha,uTime,uPlanet,uHasTex; uniform vec3 uC1,uLight,uPos,uEye; uniform mat3 uRot; uniform sampler2D uTex;
+uniform int uKind; uniform float uInner,uOuter,uAlpha,uTime,uPlanet,uHasTex; uniform vec3 uC1,uLight,uPos,uEye; uniform mat3 uRot; uniform sampler2D uTex; uniform int uRich;
 void main(){
   float r=length(vP); if(r<uInner||r>uOuter) discard;
   float u=(r-uInner)/(uOuter-uInner), a=atan(vP.y,vP.x); vec3 c=uC1; float k=1.;
@@ -428,6 +471,12 @@ void main(){
     vec4 t=texture(uTex,vec2(u,.5)); c=t.rgb*1.25; k=t.a*uHasTex;
     vec3 n=uRot*vec3(0,1,0); float same=dot(n,L)*dot(n,normalize(uEye-vW));
     c*=same>0.?1.:.45;
+    if(uRich>0){
+      // ริ้วย่อยนับพันวงและเม็ดน้ำแข็งเมื่อมองใกล้
+      float w=fwidth(r), f=0.; f+=(noise(vec3(r*230.,1.,2.))-.5)*smoothstep(.006,.0015,w); f+=(noise(vec3(r*760.,4.,1.))-.5)*smoothstep(.0018,.0005,w);
+      float ice=noise(vec3(vP*1500.,1.)); f+=(ice-.5)*smoothstep(.0009,.0002,w);
+      k*=clamp(1.+.75*f,.2,1.5); c*=1.+.22*f;
+    }
   } else if(uKind==1){
     float b=0.; b+=smoothstep(.02+aa,.0,abs(u-.98)); for(int i=0;i<7;i++){ float q=hash(vec3(float(i),2.,5.))*.95; b=max(b,smoothstep(.008+aa,.0,abs(u-q))*.55); }
     k=b*.8+.05;
@@ -566,9 +615,10 @@ precision highp sampler2DShadow;
 in vec3 vW,vN; in float vTone; flat in int vM; out vec4 o;
 uniform sampler2DShadow uShadow; uniform mat4 uSunVP; uniform sampler2D uSky; uniform mat3 uEqu;
 uniform vec3 uEye,uL,uPaint,uDark,uAccent,uAlt,uGlow,uEngine,uPlanetC; uniform vec4 uPlanet;
-uniform float uAmbient,uTime,uPower,uMetal; uniform int uPattern;
+uniform float uAmbient,uTime,uPower,uMetal; uniform int uPattern,uRich,uTaps;
 
-// คืน (ความใกล้ขอบแผ่น, เลขสุ่มของแผ่น)
+float rivets=0.;
+// คืน (ความใกล้ขอบแผ่น, เลขสุ่มของแผ่น) และหมุดย้ำตามขอบใน rivets
 vec2 panel(vec3 p, vec3 n, float px, float wide){
   vec3 a=abs(n); p.x=abs(p.x);
   vec2 q=a.y>=max(a.x,a.z)?p.xz:(a.x>a.z?p.yz:p.xy);
@@ -577,6 +627,8 @@ vec2 panel(vec3 p, vec3 n, float px, float wide){
   vec2 size=vec2(1.15,2.3);
   if(h>.55){ float k=step(.5,f.y); f.y=fract(f.y*2.); size.y*=.5; h=fract(h*7.3+k*.37); }
   else if(h>.35){ float k=step(.5,f.x); f.x=fract(f.x*2.); size.x*=.5; h=fract(h*5.1+k*.61); }
+  vec2 in_=min(f,1.-f)*size; float far=min(in_.x,in_.y), run=in_.x<in_.y?f.y*size.y:f.x*size.x;
+  rivets=smoothstep(.026+px,.014,length(vec2(far-.075,(fract(run/.19)-.5)*.19)))*smoothstep(.07,.02,px);
   vec2 e=(1.-smoothstep(vec2(wide),wide+g,min(f,1.-f)*size))*min(vec2(1.),wide*2./g+.25);
   return vec2(max(e.x,e.y)*smoothstep(.4,.08,px),h);
 }
@@ -630,10 +682,26 @@ void main(){
   else if(vM==2){ base=uAccent; rough=.34; }
   else if(vM==3){ base=vec3(.62,.62,.65); metal=1.; rough=.34+.12*pan.y; }
   else { base=vec3(.03,.045,.06); metal=0.; rough=.06; tone=1.; pan.x=0.; }
+  if(uRich>0&&vM<4){
+    // คราบเขม่าไหลไปท้ายยาน รอยขีดข่วน หมุดย้ำ และเหล็กที่สีเปลี่ยนเพราะความร้อน
+    float soot=fbm(vec3(vW.xy*2.3,vW.z*.32)+pan.y*9.,4), nick=noise(vec3(vW.x*9.,vW.y*9.,vW.z*1.1+pan.y*30.));
+    float back=smoothstep(4.,16.5,vW.z);
+    base*=1.-(.10+.16*back)*smoothstep(.40,.68,soot); rough+=.16*(soot-.45);
+    float bare=smoothstep(.80,.86,nick)*smoothstep(.05,.015,px)*step(float(vM),2.5); base=mix(base,vec3(.6),bare*.45); metal=mix(metal,1.,bare*.5);
+    if(vM==3) base=mix(base,base*mix(vec3(1.05,.74,.5),vec3(.55,.62,1.08),smoothstep(15.4,17.2,vW.z)),smoothstep(13.6,15.6,vW.z)*.75);
+    base*=1.+.35*rivets; tone*=1.-.10*smoothstep(.0,1.,pan.x);
+    // ร่องแผ่นและหมุดนูนรับแสงจริง
+    float hh=rivets*.02-pan.x*.03; vec3 sx=dFdx(vW), sy=dFdy(vW), r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1);
+    vec3 b=abs(det)*N-sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2)*smoothstep(.09,.02,px); if(dot(b,b)>0.) N=normalize(b);
+    // ป้ายเตือนลายเฉียงตรงปลายปีกกับแถบลำดับข้างลำตัว
+    if(vM==2&&abs(vW.x)>17.) base=mix(base,vec3(.05),step(.5,fract((vW.z+vW.y)*1.6))*.85);
+    if(vM==0&&abs(vW.x)<3.6&&vW.z>-12.4&&vW.z<-9.8&&abs(N.x)>.45&&vW.y>.35&&vW.y<.85) base=mix(base,uDark,step(.45,hash(vec3(floor(vW.z*9.),2.,5.))));
+    rough=clamp(rough,.12,1.); ndv=max(dot(N,V),.001);
+  }
   base*=base*tone; base*=1.-.55*pan.x*step(float(vM),3.5);
   if(vM<3&&pan.y>.94) base*=.55;
 
-  vec3 S=(uSunVP*vec4(vW+N*.1,1.)).xyz*.5+.5; float sh=0.; for(int i=0;i<9;i++) sh+=texture(uShadow,vec3(S.xy+(vec2(i%3,i/3)-1.)/1100.,S.z)); sh/=9.;
+  vec3 S=(uSunVP*vec4(vW+N*.1,1.)).xyz*.5+.5; float sh=0.; for(int i=0;i<uTaps*uTaps;i++) sh+=texture(uShadow,vec3(S.xy+(vec2(i%uTaps,i/uTaps)-float(uTaps-1)*.5)/(uTaps>3?2300.:1100.),S.z)); sh/=float(uTaps*uTaps);
   float ndl=max(dot(N,uL),0.); vec3 H=normalize(uL+V); float nh=max(dot(N,H),0.), vh=max(dot(V,H),0.);
   float a=rough*rough, a2=a*a, d=nh*nh*(a2-1.)+1., gk=(rough+1.)*(rough+1.)/8.;
   vec3 f0=mix(vec3(vM==4?.08:.045),base,metal), F=f0+(1.-f0)*pow(1.-vh,5.);
@@ -649,4 +717,28 @@ void main(){
   if(vM==4) c+=uGlow*uGlow*.035*(1.-ndv);
   o=vec4(sqrt(1.-exp(-(c+glow)*1.25)),1.);
 }
+";
+
+/// แสงฟุ้งรอบของสว่าง: คัดส่วนที่สว่าง เบลอสามขนาด แล้วบวกกลับลงจอ
+pub const BRIGHT_FS: &str = r"
+in vec2 vP; out vec4 o; uniform sampler2D uTex; uniform vec2 uCell;
+void main(){
+  vec2 p=vP*.5+.5; vec3 c=vec3(0);
+  for(int i=0;i<4;i++){ vec3 q=textureLod(uTex,p+uCell*(vec2(i%2,i/2)*2.-1.),0.).rgb; float l=max(q.r,max(q.g,q.b)); c+=q*smoothstep(.80,1.,l); }
+  o=vec4(c*.25,1.);
+}
+";
+pub const BLUR_FS: &str = r"
+in vec2 vP; out vec4 o; uniform sampler2D uTex; uniform vec2 uCell;
+void main(){
+  vec2 p=vP*.5+.5; vec3 c=textureLod(uTex,p,0.).rgb*.196;
+  c+=(textureLod(uTex,p+uCell*1.41,0.).rgb+textureLod(uTex,p-uCell*1.41,0.).rgb)*.297;
+  c+=(textureLod(uTex,p+uCell*3.29,0.).rgb+textureLod(uTex,p-uCell*3.29,0.).rgb)*.094;
+  c+=(textureLod(uTex,p+uCell*5.18,0.).rgb+textureLod(uTex,p-uCell*5.18,0.).rgb)*.011;
+  o=vec4(c,1.);
+}
+";
+pub const GLOW_FS: &str = r"
+in vec2 vP; out vec4 o; uniform sampler2D uTex,uTex2,uTex3; uniform float uK;
+void main(){ vec2 p=vP*.5+.5; o=vec4((textureLod(uTex,p,0.).rgb*.45+textureLod(uTex2,p,0.).rgb*.6+textureLod(uTex3,p,0.).rgb*.75)*uK,1.); }
 ";

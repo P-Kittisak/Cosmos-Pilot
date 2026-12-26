@@ -102,8 +102,16 @@ pub struct Craft<'a> {
     pub power: f32,
 }
 
-/// ด้านของแผนที่เงายาน (จุด)
-const SHADE: i32 = 1536;
+/// ด้านของแผนที่เงายาน (จุด) ตามระดับความละเอียด
+const SHADE: [i32; 3] = [1024, 2048, 4096];
+
+/// ภาพแสงฟุ้งสามขนาด ขนาดละสองผืนสำหรับเบลอแนวนอนกับแนวตั้ง
+struct Bloom {
+    /// สำเนาของภาพบนจอ
+    shot: glow::Texture,
+    steps: [[Half; 2]; 3],
+    size: (i32, i32),
+}
 
 pub struct Renderer {
     gl: Gl,
@@ -127,6 +135,12 @@ pub struct Renderer {
     shade: Program,
     hull_mesh: Mesh,
     shade_map: (glow::Framebuffer, glow::Texture),
+    bright: Program,
+    blur: Program,
+    lens: Program,
+    haze: Option<Bloom>,
+    /// ความละเอียดของผิวและแสง 0 เบา 1 เต็ม 2 สูงสุด
+    rich: u8,
     half: Option<Half>,
     noise: glow::Texture,
     dots: Mesh,
@@ -208,7 +222,12 @@ impl Renderer {
                 hull: program(&gl, &[HULL_VS], &[NOISE, HULL_FS])?,
                 shade: program(&gl, &[SHADE_VS], &[SHADE_FS])?,
                 hull_mesh: hull_mesh(&gl)?,
-                shade_map: shade_map(&gl)?,
+                shade_map: shade_map(&gl, SHADE[1])?,
+                bright: program(&gl, &[FULL_VS], &[BRIGHT_FS])?,
+                blur: program(&gl, &[FULL_VS], &[BLUR_FS])?,
+                lens: program(&gl, &[FULL_VS], &[GLOW_FS])?,
+                haze: None,
+                rich: 1,
                 half: None,
                 noise: noise::texture(&gl)?,
                 dots: stream(&gl, &[4, 4, 1], true)?,
@@ -245,6 +264,96 @@ impl Renderer {
     /// ตรวจว่า shader ใช้ได้ทุกตัว
     pub fn verify(&self) -> Result<(), String> {
         self.first().iter().try_for_each(|p| p.check(&self.gl))
+    }
+
+    /// เลือกความละเอียดของผิวและแสง สร้างแผนที่เงาใหม่เมื่อเปลี่ยน
+    pub fn set_rich(&mut self, rich: u8) {
+        let rich = rich.min(2);
+        if rich == self.rich {
+            return;
+        }
+        // SAFETY: สร้างและลบ object ของ context นี้ ลบของเก่าหลังสร้างของใหม่สำเร็จ
+        unsafe {
+            if let Ok(map) = shade_map(&self.gl, SHADE[rich as usize]) {
+                self.gl.delete_framebuffer(self.shade_map.0);
+                self.gl.delete_texture(self.shade_map.1);
+                self.shade_map = map;
+                self.rich = rich;
+            }
+        }
+    }
+
+    /// บวกแสงฟุ้งรอบของสว่างลงบนภาพที่วาดเสร็จแล้ว
+    pub fn bloom(&mut self, size: (i32, i32)) {
+        if self.rich == 0 {
+            return;
+        }
+        let gl = self.gl.clone();
+        // SAFETY: ดู `layer`
+        unsafe {
+            if self.haze.as_ref().is_none_or(|b| b.size != size) {
+                if let Some(b) = self.haze.take() {
+                    gl.delete_texture(b.shot);
+                    for h in b.steps.iter().flatten() {
+                        gl.delete_framebuffer(h.frame);
+                        gl.delete_texture(h.tex);
+                    }
+                }
+                self.haze = haze(&gl, size).ok();
+            }
+            let Some(b) = &self.haze else { return };
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(b.shot));
+            gl.copy_tex_sub_image_2d(glow::TEXTURE_2D, 0, 0, 0, 0, 0, size.0, size.1);
+            gl.disable(glow::BLEND);
+            gl.disable(glow::DEPTH_TEST);
+            gl.disable(glow::CULL_FACE);
+            gl.bind_vertex_array(Some(self.empty));
+            let mut from = (b.shot, size);
+            for [x, y] in &b.steps {
+                let small = vec2(1.0 / x.size.0 as f32, 1.0 / x.size.1 as f32);
+                let first = from.1 == size;
+                let turns = [
+                    (
+                        if first { &self.bright } else { &self.blur },
+                        x,
+                        from.0,
+                        if first { small * 0.25 } else { small * vec2(0.5, 0.0) },
+                    ),
+                    (&self.blur, y, x.tex, small * vec2(0.0, 1.0)),
+                    (&self.blur, x, y.tex, small * vec2(1.0, 0.0)),
+                    (&self.blur, y, x.tex, small * vec2(0.0, 1.0)),
+                ];
+                for (p, to, tex, cell) in turns {
+                    gl.bind_framebuffer(glow::FRAMEBUFFER, Some(to.frame));
+                    gl.viewport(0, 0, to.size.0, to.size.1);
+                    gl.use_program(Some(p.id));
+                    bind(&gl, 0, tex);
+                    p.int(&gl, "uTex", 0);
+                    p.vec2(&gl, "uCell", cell);
+                    gl.draw_arrays(glow::TRIANGLES, 0, 3);
+                }
+                from = (y.tex, y.size);
+            }
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            gl.viewport(0, 0, size.0, size.1);
+            gl.enable(glow::BLEND);
+            // ส่วนที่สว่างอยู่แล้วได้รับน้อยลง ดาวดวงใหญ่จึงไม่ขาวโพลน
+            gl.blend_func(glow::ONE_MINUS_DST_COLOR, glow::ONE);
+            let p = &self.lens;
+            gl.use_program(Some(p.id));
+            for (i, name) in ["uTex", "uTex2", "uTex3"].into_iter().enumerate() {
+                bind(&gl, i as u32, b.steps[i][1].tex);
+                p.int(&gl, name, i as i32);
+            }
+            p.float(&gl, "uK", 0.24);
+            gl.draw_arrays(glow::TRIANGLES, 0, 3);
+            for i in 0..3 {
+                bind(&gl, i, self.blank);
+            }
+            gl.disable(glow::BLEND);
+            gl.bind_vertex_array(None);
+        }
     }
 
     /// ทิ้งกลุ่มจุดของฉากก่อนหน้า
@@ -294,7 +403,7 @@ impl Renderer {
             p.int(&gl, "uSky", 0);
             p.mat3(&gl, "uEqu", te_scenes::starmap::to_equatorial());
             p.float(&gl, "uDeep", s.deep as u8 as f32);
-            p.float(&gl, "uPixel", if s.hole.is_some() { 1.3 } else { 1.0 } / per_unit);
+            p.float(&gl, "uPixel", if s.hole.is_some() { 1.3 } else { 1.0 } * quality.max(1.0) / per_unit);
             p.float(&gl, "uExpose", if s.hole.is_some() { 2.2 } else { 1.0 });
             if let Some(disk) = s.hole {
                 p.vec3(&gl, "uEye", v.eye);
@@ -400,7 +509,8 @@ impl Renderer {
             // ความลึกจากมุมของดวงอาทิตย์ ผูกภาพเปล่าไว้ก่อนเพื่อไม่ให้อ่านและเขียนภาพเดียวกัน
             bind(&gl, 1, self.blank);
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.shade_map.0));
-            gl.viewport(0, 0, SHADE, SHADE);
+            let side = SHADE[self.rich as usize];
+            gl.viewport(0, 0, side, side);
             gl.clear(glow::DEPTH_BUFFER_BIT);
             gl.enable(glow::POLYGON_OFFSET_FILL);
             gl.polygon_offset(2.0, 3.0);
@@ -430,6 +540,8 @@ impl Renderer {
             }
             p.float(&gl, "uMetal", l.metal);
             p.int(&gl, "uPattern", l.pattern as i32);
+            p.int(&gl, "uRich", self.rich.into());
+            p.int(&gl, "uTaps", if self.rich > 1 { 5 } else { 3 });
             p.float(&gl, "uAmbient", c.ambient);
             p.float(&gl, "uPower", c.power);
             p.float(&gl, "uTime", time);
@@ -474,7 +586,9 @@ impl Renderer {
 
     /// เตรียมผืนครึ่งความละเอียดให้พอดีกับจอ
     unsafe fn half(&mut self, size: (i32, i32)) -> Option<Half> {
-        let want = ((size.0 + 1) / 2, (size.1 + 1) / 2);
+        // ระดับสูงสุดวาดก๊าซเต็มความละเอียด
+        let cut = if self.rich > 1 { 1 } else { 2 };
+        let want = ((size.0 + cut - 1) / cut, (size.1 + cut - 1) / cut);
         if let Some(h) = self.half.filter(|h| h.size == want) {
             return Some(h);
         }
@@ -565,6 +679,7 @@ impl Renderer {
         let gl = &self.gl;
         p.int(gl, "uThree", 3);
         p.int(gl, "uCells", 27);
+        p.int(gl, "uRich", self.rich.into());
         p.mat4(gl, "uVP", v.vp);
         p.vec3(gl, "uPos", s.pos);
         p.vec3(gl, "uScale", s.scale);
@@ -595,6 +710,7 @@ impl Renderer {
         let none = [0.0; 3];
         let mut tex = (self.blank, false);
         let mut tex2 = self.blank;
+        let mut tex3 = (self.blank, false);
         match s.mat {
             Mat::Flat(c) => set(0, c, none, 1.0),
             Mat::Glow(c) => set(10, c, none, 1.0),
@@ -609,6 +725,7 @@ impl Renderer {
                 p.float(gl, "uLon0", -std::f32::consts::PI);
                 tex = self.loaded("earth");
                 tex2 = self.loaded("earth-night").0;
+                tex3 = self.loaded("earth-clouds");
             }
             Mat::Clouds(name) => {
                 let solid = if name == "earth-clouds" { 0.0 } else { 1.0 };
@@ -633,8 +750,12 @@ impl Renderer {
         p.int(gl, "uGrain", grain);
         p.int(gl, "uTex", 0);
         p.int(gl, "uTex2", 1);
+        p.int(gl, "uTex3", 3);
+        // เมฆไหลช้ากว่าพื้นเท่ากับใน `body::real`
+        p.vec2(gl, "uVeil", vec2(time * 0.0006, tex3.1 as u8 as f32));
         // SAFETY: ผูก texture ของ context นี้
         unsafe {
+            bind(gl, 3, tex3.0);
             bind(gl, 1, tex2);
             bind(gl, 0, tex.0);
         }
@@ -699,6 +820,7 @@ impl Renderer {
                 p.vec3(gl, "uEye", v.eye);
                 p.vec3(gl, "uLight", s.lit_from.unwrap_or(f.light));
                 p.vec4(gl, "uAir", [c[0], c[1], c[2], h]);
+                p.int(gl, "uRich", self.rich.into());
                 gl.draw_elements(glow::TRIANGLES, self.sphere_mesh.count, glow::UNSIGNED_SHORT, 0);
             }
             gl.disable(glow::CULL_FACE);
@@ -727,6 +849,7 @@ impl Renderer {
             p.vec3(gl, "uLight", f.light);
             p.vec3(gl, "uEye", v.eye);
             p.float(gl, "uAmbient", f.ambient);
+            p.int(gl, "uRich", self.rich.into());
             upload(gl, &self.tris, &self.data);
             gl.draw_arrays(glow::TRIANGLES, 0, (self.data.len() / 10) as i32);
         }
@@ -842,6 +965,7 @@ impl Renderer {
             p.vec3(gl, "uLight", f.light);
             p.vec3(gl, "uEye", v.eye);
             p.float(gl, "uTime", time);
+            p.int(gl, "uRich", self.rich.into());
             p.int(gl, "uTex", 0);
             let tex = self.loaded("saturn-ring");
             bind(gl, 0, tex.0);
@@ -1104,6 +1228,43 @@ fn sun_view(light: Vec3) -> Mat4 {
     Mat4::from_cols(x, y, z, glam::vec4(-rows[0].dot(mid), -rows[1].dot(mid), -rows[2].dot(mid), 1.0))
 }
 
+/// ผืนสำหรับแสงฟุ้งตามขนาดจอ
+unsafe fn haze(gl: &glow::Context, size: (i32, i32)) -> Result<Bloom, String> {
+    let sheet = |w: i32, h: i32, kind: u32| {
+        // SAFETY: สร้าง texture ใน context นี้
+        unsafe {
+            let tex = gl.create_texture()?;
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(tex));
+            gl.tex_storage_2d(glow::TEXTURE_2D, 1, kind, w, h);
+            for (k, v) in [
+                (glow::TEXTURE_MIN_FILTER, glow::LINEAR),
+                (glow::TEXTURE_MAG_FILTER, glow::LINEAR),
+                (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
+                (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
+            ] {
+                gl.tex_parameter_i32(glow::TEXTURE_2D, k, v as i32);
+            }
+            Ok::<_, String>(tex)
+        }
+    };
+    let half = |cut: i32| {
+        let size = ((size.0 / cut).max(1), (size.1 / cut).max(1));
+        let tex = sheet(size.0, size.1, glow::RGBA8)?;
+        // SAFETY: ผูกผืนที่เพิ่งสร้างกับ framebuffer ใหม่
+        unsafe {
+            let frame = gl.create_framebuffer()?;
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(frame));
+            gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::COLOR_ATTACHMENT0, glow::TEXTURE_2D, Some(tex), 0);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            Ok::<_, String>(Half { frame, tex, size })
+        }
+    };
+    let pair = |cut| Ok::<_, String>([half(cut)?, half(cut)?]);
+    // จอไม่มีช่องความโปร่ง สำเนาจึงต้องเป็น RGB
+    Ok(Bloom { shot: sheet(size.0, size.1, glow::RGB8)?, steps: [pair(4)?, pair(8)?, pair(16)?], size })
+}
+
 unsafe fn hull_mesh(gl: &glow::Context) -> Result<Mesh, String> {
     let hull = ship::hull();
     // SAFETY: สร้าง buffer ใน context นี้ ข้อมูลเรียงตาม attribute ที่ประกาศ
@@ -1116,12 +1277,12 @@ unsafe fn hull_mesh(gl: &glow::Context) -> Result<Mesh, String> {
     }
 }
 
-unsafe fn shade_map(gl: &glow::Context) -> Result<(glow::Framebuffer, glow::Texture), String> {
+unsafe fn shade_map(gl: &glow::Context, side: i32) -> Result<(glow::Framebuffer, glow::Texture), String> {
     // SAFETY: สร้าง object ใน context นี้
     unsafe {
         let (frame, tex) = (gl.create_framebuffer()?, gl.create_texture()?);
         gl.bind_texture(glow::TEXTURE_2D, Some(tex));
-        gl.tex_storage_2d(glow::TEXTURE_2D, 1, glow::DEPTH_COMPONENT24, SHADE, SHADE);
+        gl.tex_storage_2d(glow::TEXTURE_2D, 1, glow::DEPTH_COMPONENT24, side, side);
         for (k, v) in [
             (glow::TEXTURE_MIN_FILTER, glow::LINEAR),
             (glow::TEXTURE_MAG_FILTER, glow::LINEAR),
@@ -1142,8 +1303,8 @@ unsafe fn shade_map(gl: &glow::Context) -> Result<(glow::Framebuffer, glow::Text
 }
 
 unsafe fn sphere_mesh(gl: &glow::Context) -> Result<Mesh, String> {
-    const W: u16 = 240;
-    const H: u16 = 136;
+    const W: u16 = 320;
+    const H: u16 = 200;
     let mut v = Vec::new();
     let mut idx: Vec<u8> = Vec::new();
     for j in 0..=H {

@@ -8,12 +8,14 @@ const SMOOTH: f32 = 1.0 / 58.0;
 const SOFT: f32 = 0.7;
 /// ความละเอียดต่ำสุดที่ยอมแลกเพื่อให้ถึง 60
 const HARD: f32 = 0.4;
+/// ความละเอียดของระดับสูงสุด วาดใหญ่กว่าจอแล้วย่อลงจึงคมทุกขอบ
+const SUPER: f32 = 1.5;
 const WINDOW: f32 = 0.5;
 const COMMON: [f32; 12] = [50.0, 60.0, 72.0, 75.0, 90.0, 100.0, 120.0, 144.0, 165.0, 180.0, 240.0, 360.0];
 
 #[derive(Clone, Debug)]
 pub struct Pace {
-    /// ความละเอียดที่ใช้อยู่ 0.4–1
+    /// ความละเอียดที่ใช้อยู่ 0.4–1 และ 1.5 เมื่อเลือกสูงสุด
     pub scale: f32,
     top: f32,
     fixed: bool,
@@ -71,10 +73,14 @@ impl Pace {
         self.mean = self.refresh;
     }
 
-    /// `quality` 0 อัตโนมัติ 1 ประหยัด 2 คมชัดสุด
+    /// `quality` 0 อัตโนมัติ 1 ประหยัด 2 คมชัด 3 สูงสุด
     pub fn set(&mut self, quality: u8, every: u32) {
-        self.top = if quality == 1 { 0.6 } else { 1.0 };
-        self.fixed = quality == 2;
+        self.top = match quality {
+            1 => 0.6,
+            3 => SUPER,
+            _ => 1.0,
+        };
+        self.fixed = quality >= 2;
         self.scale = self.top;
         self.every = every.max(1);
         self.fresh();

@@ -47,7 +47,7 @@ pub fn options() -> Options {
         invert: get(1, 0.0, 1.0, 0.0) > 0.5,
         sense: get(2, 0.4, 2.0, d.sense),
         tags: get(3, 0.0, 1.0, 1.0) > 0.5,
-        quality: get(4, 0.0, 2.0, 0.0) as u8,
+        quality: get(4, 0.0, 3.0, 0.0) as u8,
         chase: get(5, 0.0, 1.0, 0.0) > 0.5,
         every: get(6, 1.0, 6.0, 1.0) as u8,
         fps: get(7, 0.0, 1.0, 0.0) > 0.5,

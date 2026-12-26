@@ -7,7 +7,7 @@ use te_scenes::{body, craft, ship};
 
 fn check(name: &str, f: &Frame) {
     assert!(f.is_finite(), "{name} มีค่าเสีย");
-    let n = f.spheres.len() + f.dots.len() + f.tris.len() + f.clouds.len() + f.fogs.len();
+    let n = f.spheres.len() + f.dots.len() + f.tris.len() + f.clouds.len() + f.fogs.len() + f.lines.len();
     assert!(n > 0, "{name} ว่างเปล่า");
 }
 
@@ -135,7 +135,7 @@ fn player_ship_is_whole() {
     let h = ship::hull();
     let rows = h.data.as_chunks::<8>().0;
     assert_eq!(rows.len() * 8, h.data.len());
-    assert!(rows.len().is_multiple_of(3) && (6_000..90_000).contains(&rows.len()), "{} จุด", rows.len());
+    assert!(rows.len().is_multiple_of(3) && (6_000..110_000).contains(&rows.len()), "{} จุด", rows.len());
     let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
     for r in rows {
         assert!(r.iter().all(|v| v.is_finite()));
@@ -156,5 +156,11 @@ fn exhaust_and_cockpit() {
         ship::exhaust(&mut f, &LOOK, power, power == 1.0, 3.3);
         check("exhaust", &f);
     }
-    check("cockpit", &craft::cockpit(vec2(1.0, 0.6), &LOOK));
+    for tan in [vec2(1.0, 0.6), vec2(0.4, 0.9)] {
+        check("cockpit", &craft::cockpit(tan, &LOOK));
+    }
+    for t in [0.0, 7.3, 900.0] {
+        check("screens", &craft::screens(vec2(1.0, 0.6), &LOOK, t, 0.7));
+    }
+    assert!(craft::screens(vec2(0.4, 0.9), &LOOK, 1.0, 0.7).lines.is_empty(), "จอตั้งไม่มีแท่นข้าง");
 }

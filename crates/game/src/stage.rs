@@ -39,6 +39,8 @@ pub struct Paint {
     pub time: f32,
     pub dt: f32,
     pub quality: f32,
+    /// ความละเอียดของผิวและแสง 0 เบา 1 เต็ม 2 สูงสุด
+    pub rich: u8,
     pub look: Look,
     /// กำลังดูยานในโรงเก็บ
     pub show: bool,
@@ -63,6 +65,7 @@ impl Stage {
 
     /// วาดหนึ่งภาพ คืน true เมื่อเพิ่งเข้าฉากใหม่
     pub fn paint(&mut self, w: &World, cam: &Cam, gl: &mut Renderer, p: &Paint) -> bool {
+        gl.set_rich(p.rich);
         let new = self.at != w.at;
         if new {
             self.at = w.at;
@@ -106,6 +109,7 @@ impl Stage {
             gl.tunnel(k, p.time, cam.tan.x / cam.tan.y);
         }
         self.craft(w, cam, p, gl);
+        gl.bloom(p.size);
         new
     }
 
@@ -254,7 +258,10 @@ impl Stage {
             }
             if let Some((_, _, f)) = &mut self.cockpit {
                 f.light = light * 1e4;
-                gl.layer(f, &View::new(Vec3::ZERO, Quat::IDENTITY, cam.tan, 0.05, 6.0), p.size, p.time, p.quality);
+                let v = View::new(Vec3::ZERO, Quat::IDENTITY, cam.tan, 0.05, 6.0);
+                gl.layer(f, &v, p.size, p.time, p.quality);
+                let live = craft::screens(cam.tan, &p.look, p.time, w.ship.throttle.abs() as f32);
+                gl.layer(&live, &v, p.size, p.time, p.quality);
             }
             return;
         }

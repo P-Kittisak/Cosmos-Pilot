@@ -74,22 +74,22 @@ pub const NOZZLES: [(Vec3, f32); 4] = [
 ];
 
 impl Hull {
-    fn put(&mut self, p: Vec3, n: Vec3, tone: f32, m: Skinned) {
+    pub(crate) fn put(&mut self, p: Vec3, n: Vec3, tone: f32, m: Skinned) {
         self.data.extend([p.x, p.y, p.z, n.x, n.y, n.z, tone, m as u8 as f32]);
     }
 
-    fn quad_with(&mut self, p: [Vec3; 4], n: [Vec3; 4], tone: f32, m: Skinned) {
+    pub(crate) fn quad_with(&mut self, p: [Vec3; 4], n: [Vec3; 4], tone: f32, m: Skinned) {
         for k in [0, 1, 2, 0, 2, 3] {
             self.put(p[k], n[k], tone, m);
         }
     }
 
-    fn quad(&mut self, p: [Vec3; 4], tone: f32, m: Skinned) {
+    pub(crate) fn quad(&mut self, p: [Vec3; 4], tone: f32, m: Skinned) {
         self.quad_with(p, [(p[2] - p[0]).cross(p[3] - p[1]).normalize_or(Vec3::Y); 4], tone, m);
     }
 
     /// กล่องที่ปลายบนสอบเข้า
-    fn block(&mut self, c: Vec3, half: Vec3, taper: f32, tone: f32, m: Skinned) {
+    pub(crate) fn block(&mut self, c: Vec3, half: Vec3, taper: f32, tone: f32, m: Skinned) {
         let at = |x: f32, y: f32, z: f32| {
             let k = if y > 0.0 { taper } else { 1.0 };
             c + vec3(x * half.x * k, y * half.y, z * half.z * k)
@@ -103,7 +103,7 @@ impl Hull {
     }
 
     /// ผิวหมุนรอบแกน z ที่เงาเรียบ จากโพรไฟล์ (z, รัศมี)
-    fn turned(&mut self, at: Vec3, profile: &[(f32, f32)], sides: usize, tone: f32, m: Skinned) {
+    pub(crate) fn turned(&mut self, at: Vec3, profile: &[(f32, f32)], sides: usize, tone: f32, m: Skinned) {
         for w in profile.windows(2) {
             let ((z0, r0), (z1, r1)) = (w[0], w[1]);
             let lean = vec3(z1 - z0, r0 - r1, 0.0).normalize_or(Vec3::X);
@@ -127,16 +127,8 @@ impl Hull {
 
     /// ปีกหรือครีบ จากโคนไปปลาย (ชายหน้า, ชายหลัง) หนาที่โคน `thick`
     fn wing(&mut self, root: [Vec3; 2], tip: [Vec3; 2], thick: [f32; 2], m: [Skinned; 3]) {
-        let span = (tip[0] + tip[1] - root[0] - root[1]).normalize_or(Vec3::X);
-        let up = span.cross(root[1] - root[0]).normalize_or(Vec3::Y);
-        // (ตำแหน่งตามคอร์ด, ความหนา)
-        const CUT: [(f32, f32); 5] = [(0.0, 0.0), (0.14, 0.62), (0.42, 1.0), (0.8, 0.6), (1.0, 0.16)];
         const SPAN: [f32; 5] = [0.0, 0.34, 0.68, 0.86, 1.0];
-        let at = |u: f32, k: usize, s: f32| {
-            let (c, h) = CUT[k];
-            let (a, b) = (root[0].lerp(tip[0], u), root[1].lerp(tip[1], u));
-            a.lerp(b, c) + up * (s * h * 0.5 * (thick[0] + (thick[1] - thick[0]) * u))
-        };
+        let at = |u: f32, k: usize, s: f32| foil(root, tip, thick, u, CUT[k].0, s);
         for (j, u) in SPAN.windows(2).enumerate() {
             for k in 0..4 {
                 for s in [1.0, -1.0] {
@@ -157,8 +149,22 @@ impl Hull {
     }
 }
 
+/// หน้าตัดปีก (ตำแหน่งตามคอร์ด, ความหนา)
+const CUT: [(f32, f32); 5] = [(0.0, 0.0), (0.14, 0.62), (0.42, 1.0), (0.8, 0.6), (1.0, 0.16)];
+
+/// จุดบนผิวปีกที่ `u` จากโคนไปปลาย และ `c` จากชายหน้าไปชายหลัง `side` เลือกผิวบนหรือล่าง
+pub(crate) fn foil(root: [Vec3; 2], tip: [Vec3; 2], thick: [f32; 2], u: f32, c: f32, side: f32) -> Vec3 {
+    let span = (tip[0] + tip[1] - root[0] - root[1]).normalize_or(Vec3::X);
+    let up = span.cross(root[1] - root[0]).normalize_or(Vec3::Y);
+    let k = CUT.iter().rposition(|p| p.0 <= c).unwrap_or(0).min(CUT.len() - 2);
+    let ((c0, h0), (c1, h1)) = (CUT[k], CUT[k + 1]);
+    let h = h0 + (h1 - h0) * ((c - c0) / (c1 - c0)).clamp(0.0, 1.0);
+    let (a, b) = (root[0].lerp(tip[0], u), root[1].lerp(tip[1], u));
+    a.lerp(b, c) + up * (side * h * 0.5 * (thick[0] + (thick[1] - thick[0]) * u))
+}
+
 /// ค่าระหว่างจุดของเส้นโค้งที่ผ่านทุกจุด
-fn spline(rows: &[[f32; 4]], z: f32) -> [f32; 3] {
+pub(crate) fn spline(rows: &[[f32; 4]], z: f32) -> [f32; 3] {
     let i = rows.iter().rposition(|r| r[0] <= z).unwrap_or(0).min(rows.len() - 2);
     let row = |k: isize| rows[(i as isize + k).clamp(0, rows.len() as isize - 1) as usize];
     let (p, a, b, q) = (row(-1), row(0), row(1), row(2));
@@ -172,7 +178,7 @@ fn spline(rows: &[[f32; 4]], z: f32) -> [f32; 3] {
 }
 
 /// z, ครึ่งกว้าง, สูงบน, ลึกล่าง
-const BODY: [[f32; 4]; 9] = [
+pub(crate) const BODY: [[f32; 4]; 9] = [
     [-27.0, 0.12, 0.10, 0.08],
     [-24.0, 0.85, 0.48, 0.34],
     [-19.0, 1.75, 1.02, 0.72],
@@ -185,7 +191,7 @@ const BODY: [[f32; 4]; 9] = [
 ];
 
 /// รอบหน้าตัดลำตัว สิบจุด สันคมด้านข้าง
-fn section(z: f32, grow: f32) -> [Vec3; 10] {
+pub(crate) fn section(z: f32, grow: f32) -> [Vec3; 10] {
     let [w, t, b] = spline(&BODY, z);
     let (w, t, b) = (w + grow, t + grow, b + grow);
     let half = [(0.26 * w, t), (0.70 * w, 0.60 * t), (w, 0.02), (0.76 * w, -0.62 * b), (0.30 * w, -b)];
@@ -467,6 +473,7 @@ pub fn hull() -> Hull {
             h.block(vec3(s * u * w, y, z), half, 0.8, 0.9 + rng.f() * 0.3, kind);
         }
     }
+    crate::fit::out(&mut h);
     h
 }
 

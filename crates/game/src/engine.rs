@@ -162,6 +162,8 @@ pub struct Engine {
     time: f32,
     last: f64,
     pub pace: Pace,
+    /// เล่นด้วยนิ้ว
+    touch: bool,
     /// ช่วงระหว่างรอบจอที่วัดก่อนเริ่มวาดต่อเนื่อง
     gaps: Vec<f32>,
     round: u32,
@@ -252,6 +254,7 @@ pub fn start(
         pinged: 0,
         lost: false,
         ready: false,
+        touch,
         out: vec![],
         canvas: canvas.clone(),
     };
@@ -576,6 +579,13 @@ impl Engine {
             time: self.time,
             dt: if paused { 0.0 } else { dt },
             quality: scale,
+            rich: match self.options.quality {
+                1 => 0,
+                3 => 2,
+                // มือถือที่ปรับเองอยู่ใช้ผิวแบบเบา
+                0 if self.touch => 0,
+                _ => 1,
+            },
             look: SKINS[self.show.unwrap_or_else(|| worn(self.options.skin.into(), &self.world.progress))].look,
             show: self.show.is_some(),
         };

@@ -77,7 +77,8 @@ pub fn Settings() -> impl IntoView {
                     <select on:change=move |e| o.update(|o| o.quality = event_target_value(&e).parse().unwrap_or(0))>
                         <option value="0" selected=move || o.get().quality == 0>"ปรับให้ลื่นเสมอ"</option>
                         <option value="1" selected=move || o.get().quality == 1>"ประหยัด"</option>
-                        <option value="2" selected=move || o.get().quality == 2>"คมชัดสุด"</option>
+                        <option value="2" selected=move || o.get().quality == 2>"คมชัด"</option>
+                        <option value="3" selected=move || o.get().quality == 3>"สูงสุด (การ์ดจอแรง)"</option>
                     </select>
                 </label>
                 <label>

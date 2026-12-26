@@ -4,6 +4,7 @@ pub mod body;
 pub mod cloud;
 mod cosmos;
 pub mod craft;
+mod fit;
 pub mod frame;
 mod galaxies;
 mod gravity;

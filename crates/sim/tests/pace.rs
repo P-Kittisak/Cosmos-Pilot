@@ -99,3 +99,19 @@ fn choices_divide_the_refresh_evenly_and_stay_at_60_or_more() {
     let (got, _) = play(&mut p, 180.0, 2.0, 1.0, 10.0);
     assert!((59.0..61.0).contains(&got) && p.scale == 1.0, "{got}");
 }
+
+#[test]
+fn chosen_levels_never_change_by_themselves() {
+    for (quality, scale) in [(2, 1.0), (3, 1.5)] {
+        let mut p = on(60.0);
+        p.set(quality, 1);
+        let (_, changes) = play(&mut p, 60.0, 40.0, 1.0, 15.0);
+        assert!(changes == 0 && p.scale == scale, "ระดับ {quality}: {}", p.scale);
+    }
+    // กลับไปอัตโนมัติแล้วต้องลดได้อีก และไม่ค้างที่ความละเอียดเกินจอ
+    let mut p = on(60.0);
+    p.set(3, 1);
+    p.set(0, 1);
+    play(&mut p, 60.0, 40.0, 1.0, 15.0);
+    assert!(p.scale < 1.0, "{}", p.scale);
+}
